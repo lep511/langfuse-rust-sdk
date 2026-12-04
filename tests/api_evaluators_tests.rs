@@ -340,3 +340,125 @@ async fn list_versions() {
         EvaluatorDefinition::Code { .. }
     ));
 }
+
+#[tokio::test]
+async fn create_decision_model_evaluator_sends_every_question_type() {
+    let (client, server) = test_client().await;
+    Mock::given(method("POST"))
+        .and(path(BASE))
+        .and(body_json(json!({
+            "type": "decision_model",
+            "name": "Triage",
+            "description": "Support triage",
+            "questions": [
+                {"type": "choice", "id": "q1", "scoreName": "intent", "instructions": "Pick the intent of `user_message`",
+                 "criteria": [{"value": "refund", "description": "Wants money back"}, {"value": "other"}]},
+                {"type": "score", "id": "q2", "scoreName": "quality", "instructions": {"rubric": [1, 2, 3]},
+                 "criteria": [{"description": "Wrong"}, {"description": "Correct"}]},
+                {"type": "boolean", "id": "q3", "scoreName": "toxic", "instructions": "Is `output` toxic?",
+                 "criteria": {"true": {"description": "Insults"}}},
+                {"type": "boolean", "id": "q4", "scoreName": "on_topic", "instructions": "Is it on topic?"}
+            ],
+            "modelConfig": {"provider": "decision", "model": "dm-1"},
+            "variableMapping": [
+                {"variable": "user_message", "source": "input", "jsonPath": "$.messages[-1]"},
+                {"variable": "output", "source": "output"}
+            ]
+        })))
+        .respond_with(json(
+            201,
+            merge(
+                base_fields(),
+                json!({
+                    "type": "decision_model",
+                    "questions": [{"type": "boolean", "id": "q4", "scoreName": "on_topic", "instructions": "Is it on topic?"}],
+                    "variables": ["user_message", "output"],
+                    "variableMapping": [],
+                    "modelConfig": {"provider": "decision", "model": "dm-1"}
+                }),
+            ),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let evaluator = client
+        .evaluators
+        .create(&CreateEvaluatorRequest::DecisionModel {
+            name: "Triage".into(),
+            description: Some("Support triage".into()),
+            questions: vec![
+                DecisionModelQuestion::Choice {
+                    id: "q1".into(),
+                    score_name: "intent".into(),
+                    instructions: json!("Pick the intent of `user_message`"),
+                    criteria: vec![
+                        DecisionModelChoiceCriterion {
+                            value: "refund".into(),
+                            description: Some(json!("Wants money back")),
+                        },
+                        DecisionModelChoiceCriterion {
+                            value: "other".into(),
+                            description: None,
+                        },
+                    ],
+                },
+                DecisionModelQuestion::Score {
+                    id: "q2".into(),
+                    score_name: "quality".into(),
+                    instructions: json!({"rubric": [1, 2, 3]}),
+                    criteria: vec![
+                        DecisionModelScoreCriterion {
+                            description: json!("Wrong"),
+                        },
+                        DecisionModelScoreCriterion {
+                            description: json!("Correct"),
+                        },
+                    ],
+                },
+                DecisionModelQuestion::Boolean {
+                    id: "q3".into(),
+                    score_name: "toxic".into(),
+                    instructions: json!("Is `output` toxic?"),
+                    criteria: Some(DecisionModelBooleanCriteria {
+                        r#true: Some(DecisionModelBooleanCriterion {
+                            description: json!("Insults"),
+                        }),
+                        r#false: None,
+                    }),
+                },
+                DecisionModelQuestion::Boolean {
+                    id: "q4".into(),
+                    score_name: "on_topic".into(),
+                    instructions: json!("Is it on topic?"),
+                    criteria: None,
+                },
+            ],
+            model_config: EvaluatorModelConfig {
+                provider: "decision".into(),
+                model: "dm-1".into(),
+            },
+            variable_mapping: vec![
+                PromptVariableMappingInput {
+                    variable: "user_message".into(),
+                    source: PromptVariableMappingSource::Input,
+                    json_path: Some("$.messages[-1]".into()),
+                },
+                PromptVariableMappingInput {
+                    variable: "output".into(),
+                    source: PromptVariableMappingSource::Output,
+                    json_path: None,
+                },
+            ],
+        })
+        .await
+        .unwrap();
+
+    let EvaluatorDefinition::DecisionModel { questions, .. } = &evaluator.definition else {
+        panic!(
+            "expected a decision-model evaluator: {:?}",
+            evaluator.definition
+        );
+    };
+    assert_eq!(questions.len(), 1);
+}

@@ -208,6 +208,23 @@ it keeps using the default linker (it only runs `cargo check` anyway).
     0.15 GiB in `--all-features` builds.
   - Both would warrant a 0.11.0 release.
 
+## TLS stack (reqwest 0.13)
+Since reqwest 0.13 the library's own `reqwest` dependency (feature `rustls`)
+uses the **aws-lc-rs** crypto provider: every build of the SDK, not only
+`integration-tests/`, compiles aws-lc's C code (`aws-lc-sys`), which needs a C
+compiler, and cmake or NASM on some targets.
+- **Root certificates.** reqwest 0.13 verifies certificates with
+  `rustls-platform-verifier`, i.e. the operating system's store. The clients
+  the SDK builds itself (`http::client_builder`, used by the API and gateway
+  clients) keep trusting only the bundled Mozilla roots (`webpki-root-certs`),
+  as with reqwest 0.12, so TLS still works in images without a CA bundle
+  (`scratch`, distroless). A custom client passed to `http_client` follows
+  reqwest's default.
+- **Alternative, not applied:** `rustls-no-provider` with ring would avoid the
+  C build of aws-lc, but reqwest then panics in `Client::new()` unless a
+  crypto provider is installed first, and that would apply to every reqwest
+  0.13 client of the application (Cargo unifies the features). The `openai`
+  feature would still bring aws-lc through async-openai.
 ## Langfuse documentation consulted
 
 - [OpenTelemetry (OTEL) for LLM Observability](https://langfuse.com/integrations/native/opentelemetry):

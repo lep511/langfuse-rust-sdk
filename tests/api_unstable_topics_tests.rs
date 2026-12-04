@@ -193,8 +193,8 @@ async fn list_topics_with_window_and_order() {
         .unwrap();
     let topic = &list.data[0];
     assert_eq!(topic.trace_count, 12);
-    assert_eq!(topic.stable_id, "topic-1");
-    assert_eq!(topic.map_kind, TopicMapKind::Live);
+    assert_eq!(topic.stable_id.as_deref(), Some("topic-1"));
+    assert_eq!(topic.map_kind, Some(TopicMapKind::Live));
     let counts = &list.facets[0].counts;
     assert_eq!(counts.not_applicable, 3);
     assert_eq!(counts.empty_input, 2);
@@ -264,7 +264,7 @@ async fn get_topic_flattens_topic_fields() {
     assert!(topic.in_current_map);
     assert_eq!(topic.topic.name, "Login failures");
     assert_eq!(topic.topic.facet.version, 2);
-    assert_eq!(topic.topic.map_name, "Production");
+    assert_eq!(topic.topic.map_name.as_deref(), Some("Production"));
     let req = single_request(&server).await;
     assert_eq!(
         query_pairs(&req),
@@ -363,9 +363,12 @@ async fn list_assignments_last_page() {
         .await
         .unwrap();
     assert_eq!(page.data[0].status, TopicAssignmentStatus::Assigned);
-    assert_eq!(page.data[0].topic.as_ref().unwrap().stable_id, "topic-1");
+    assert_eq!(
+        page.data[0].topic.as_ref().unwrap().stable_id.as_deref(),
+        Some("topic-1")
+    );
     assert_eq!(page.data[1].status, TopicAssignmentStatus::Outlier);
-    assert_eq!(page.data[1].map_kind, TopicMapKind::Snapshot);
+    assert_eq!(page.data[1].map_kind, Some(TopicMapKind::Snapshot));
     assert!(page.data[1].topic.is_none());
     assert!(page.data[1].clustering_run_id.is_none());
     assert!(page.meta.cursor.is_none());
@@ -373,4 +376,93 @@ async fn list_assignments_last_page() {
     let req = single_request(&server).await;
     assert_eq!(query_value(&req, "status"), "assigned");
     assert_eq!(query_value(&req, "traceId"), "t-1");
+}
+
+/// Servers older than the 2026-12-04 spec send the rule/run shape: no map
+/// fields, no stable id and no `createdAt`. Reading them must not fail.
+#[tokio::test]
+async fn responses_of_older_servers_still_parse() {
+    let (client, server) = test_client().await;
+    Mock::given(method("GET"))
+        .and(path("/api/public/unstable/topics"))
+        .respond_with(json(
+            200,
+            json!({
+                "window": window(),
+                "data": [{
+                    "id": "topic-1", "versionId": "tv-1", "name": "Login failures", "description": "",
+                    "facet": facet_ref(), "ruleId": null, "runId": "run-1", "traceCount": 12
+                }],
+                "facets": [{
+                    "facet": facet_ref(), "ruleId": null, "publishedRunId": "run-1",
+                    "counts": {"assigned": 12, "outlier": 1, "awaitingMap": 0, "notApplicable": 3, "insufficientInput": 0}
+                }],
+                "meta": {"page": 1, "limit": 50, "totalItems": 1, "totalPages": 1}
+            }),
+        ))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/public/unstable/topic-summaries"))
+        .respond_with(json(
+            200,
+            json!({
+                "window": window(),
+                "data": [{
+                    "traceId": "t-1", "traceName": "chat", "environment": "production", "timestamp": TS,
+                    "facetId": "f-1", "facetName": "Issues", "facetVersion": 2,
+                    "state": "complete", "summary": "Login fails", "summaryTruncated": true, "processedAt": TS
+                }],
+                "meta": {"cursor": null}
+            }),
+        ))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/public/unstable/topic-assignments"))
+        .respond_with(json(
+            200,
+            json!({
+                "window": window(),
+                "data": [{
+                    "traceId": "t-1", "timestamp": TS, "facetId": "f-1", "facetName": "Issues",
+                    "facetVersion": 2, "ruleId": null, "status": "assigned",
+                    "topic": {"id": "topic-1", "versionId": "tv-1", "name": "Login failures"},
+                    "runId": null, "assignedAt": TS
+                }],
+                "meta": {"cursor": null}
+            }),
+        ))
+        .mount(&server)
+        .await;
+
+    let list = client
+        .unstable_topics
+        .list(&Default::default())
+        .await
+        .unwrap();
+    let topic = &list.data[0];
+    assert_eq!(topic.name, "Login failures");
+    assert!(
+        topic.stable_id.is_none() && topic.map_id.is_none() && topic.clustering_run_id.is_none()
+    );
+    let facet = &list.facets[0];
+    assert!(facet.map_kind.is_none() && facet.window.is_none());
+    assert_eq!(facet.counts.empty_input, 0);
+
+    let summaries = client
+        .unstable_topics
+        .list_summaries(&Default::default())
+        .await
+        .unwrap();
+    assert!(summaries.data[0].created_at.is_none());
+
+    let assignments = client
+        .unstable_topics
+        .list_assignments(&Default::default())
+        .await
+        .unwrap();
+    let assignment = &assignments.data[0];
+    assert!(assignment.map_id.is_none() && assignment.created_at.is_none());
+    assert!(assignment.topic.as_ref().unwrap().stable_id.is_none());
 }

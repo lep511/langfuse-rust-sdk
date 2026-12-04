@@ -129,19 +129,24 @@ pub struct TopicWindow {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Topic {
-    /// Stable id, kept across map updates.
-    pub stable_id: String,
+    /// Stable id, kept across map updates; the id `unstable_topics.get` takes.
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub stable_id: Option<String>,
     /// Id of this topic version.
     pub version_id: String,
     pub name: String,
     pub description: String,
     pub facet: TopicFacetRef,
     /// `live_<id>` or `snapshot_<id>`.
-    pub map_id: String,
-    pub map_kind: TopicMapKind,
-    pub map_name: String,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_id: Option<String>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_kind: Option<TopicMapKind>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_name: Option<String>,
     /// Serving clustering run that contains the topic.
-    pub clustering_run_id: String,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub clustering_run_id: Option<String>,
     /// Traces in the window whose current result for this map and facet is this topic.
     pub trace_count: i64,
 }
@@ -176,11 +181,15 @@ pub struct TopicStatusCounts {
 #[serde(rename_all = "camelCase")]
 pub struct TopicFacetCounts {
     pub facet: TopicFacetRef,
-    pub map_id: String,
-    pub map_kind: TopicMapKind,
-    pub map_name: String,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_id: Option<String>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_kind: Option<TopicMapKind>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_name: Option<String>,
     pub clustering_run_id: Option<String>,
-    pub window: TopicWindow,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub window: Option<TopicWindow>,
     pub counts: TopicStatusCounts,
 }
 
@@ -211,7 +220,8 @@ pub struct TopicSummary {
     /// Set when `state` is `complete`.
     pub summary: Option<String>,
     pub summary_truncated: bool,
-    pub created_at: DateTime<Utc>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub created_at: Option<DateTime<Utc>>,
 }
 
 /// Cursor metadata of summaries and assignments. Keep fetching until `cursor` is
@@ -236,7 +246,8 @@ pub struct TopicSummaryList {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopicAssignmentTopic {
-    pub stable_id: String,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub stable_id: Option<String>,
     /// Id of this topic version.
     pub version_id: String,
     pub name: String,
@@ -252,15 +263,19 @@ pub struct TopicAssignment {
     pub facet_name: String,
     pub facet_version: i64,
     /// Map that produced the assignment (`live_<id>` or `snapshot_<id>`).
-    pub map_id: String,
-    pub map_kind: TopicMapKind,
-    pub map_name: String,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_id: Option<String>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_kind: Option<TopicMapKind>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub map_name: Option<String>,
     /// Clustering run that assigned the trace.
     pub clustering_run_id: Option<String>,
     pub status: TopicAssignmentStatus,
     /// Set when `status` is `assigned`.
     pub topic: Option<TopicAssignmentTopic>,
-    pub created_at: DateTime<Utc>,
+    /// `None` from servers older than the 2026-12-04 spec.
+    pub created_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

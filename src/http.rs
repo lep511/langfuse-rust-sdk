@@ -264,6 +264,22 @@ struct Shared {
     timeout_configured: bool,
 }
 
+/// Builder of the `reqwest` clients the SDK creates itself (the API client and
+/// the gateway client).
+///
+/// They trust only the Mozilla root certificates bundled with the crate
+/// (`webpki-root-certs`), as with reqwest 0.12, instead of the operating
+/// system's store that reqwest 0.13 uses by default: TLS keeps working in images
+/// without a CA bundle (`scratch`, distroless). For private CAs or the OS store,
+/// pass a custom `reqwest::Client` (`ConfigBuilder::http_client`).
+pub(crate) fn client_builder() -> Result<reqwest::ClientBuilder, reqwest::Error> {
+    let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .map(|der| reqwest::Certificate::from_der(der))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Client::builder().tls_certs_only(roots))
+}
+
 impl HttpClient {
     /// Build a new HTTP client from resolved configuration.
     pub fn new(config: ClientConfig) -> Result<Self, LangfuseError> {
@@ -272,7 +288,8 @@ impl HttpClient {
         let (client, request_timeout) = match config.http_client {
             Some(client) => (client, config.timeout),
             None => {
-                let client = Client::builder()
+                let client = client_builder()
+                    .map_err(LangfuseError::Transport)?
                     .timeout(timeout)
                     .connect_timeout(DEFAULT_CONNECT_TIMEOUT.min(timeout))
                     .build()
@@ -858,6 +875,12 @@ pub(crate) fn parse_retry_after_header(headers: &HeaderMap) -> Option<Duration> 
 #[cfg(test)]
 mod tests {
     use super::encode_path_segment;
+
+    #[test]
+    fn sdk_clients_build_with_the_bundled_roots() {
+        assert!(webpki_root_certs::TLS_SERVER_ROOT_CERTS.len() > 100);
+        super::client_builder().unwrap().build().unwrap();
+    }
 
     #[test]
     fn encodes_reserved_characters() {

@@ -27,7 +27,7 @@ There are two separate questions, and each has its own source of truth:
 | Does the SDK implement everything in `api/openapi.yml`? | `api/operation-coverage-audit.md` and the test suite |
 
 The repository keeps one invariant: **the SDK implements every operation of
-the committed `api/openapi.yml`** (120 today, 21 of them under
+the committed `api/openapi.yml`** (134 today, 22 of them under
 `/api/public/unstable/` and behind the `unstable` feature). The script only
 answers the first question; the invariant is what makes its answer enough.
 Do not commit a newer spec without the code that implements it.
@@ -166,7 +166,7 @@ for op in sorted(audit - ops): print("  no longer in the spec:", op)
 EOF
 ```
 
-Expected today: `120 operations in the spec, 120 in the audit` and no other
+Expected today: `134 operations in the spec, 134 in the audit` and no other
 line. Then `cargo test --all-features` runs the wiremock test named in every
 audit row.
 
@@ -364,7 +364,7 @@ only the refreshed spec and log.
 |---|---|
 | Any spec refresh | `api/openapi.yml` and `api/openapi-updates.txt` (both written by the script), committed with the code that implements them |
 | Operations added or removed | The rows of `api/operation-coverage-audit.md` (operationId, method + path, SDK method, wiremock test), under a new dated heading |
-| Operation counts | "120 operations" / "21 unstable" in `README.md` (features list and Cargo features table) |
+| Operation counts | "134 operations" / "22 unstable" in `README.md` (features list and Cargo features table) |
 | Any user-visible change | `CHANGELOG.md` (Keep a Changelog sections; name the spec date, as 0.11.2 does: "`api/openapi.yml` follows the spec served by Langfuse Cloud on <date>") |
 | Release | `version` in `[workspace.package]` together with the `=x.y.z` pin on `langfuse-rust-sdk-macros` in `[workspace.dependencies]` |
 | A new workflow worth showing | An example in `examples/`, its `[[example]]` entry when it needs a feature, a section and overview row in `examples/EXAMPLES.md`, and the README table |

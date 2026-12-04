@@ -125,21 +125,29 @@ async fn main() -> Result<(), BoxError> {
     for t in &topics.data {
         println!(
             "    - {} (traces: {}, facet: {}, map: {})",
-            t.name, t.trace_count, t.facet.name, t.map_name
+            t.name,
+            t.trace_count,
+            t.facet.name,
+            t.map_name.as_deref().unwrap_or("-")
         );
     }
 
     // --- GET TOPIC ---
-    if let Some(first_topic) = topics.data.first() {
+    // Servers older than the 2026-12-04 spec return no stable id.
+    if let Some((first_topic, stable_id)) = topics
+        .data
+        .first()
+        .and_then(|t| t.stable_id.as_deref().map(|id| (t, id)))
+    {
         println!("\nFetching topic '{}'...", first_topic.name);
         let topic = client
             .unstable_topics
             .get(
-                &first_topic.stable_id,
+                stable_id,
                 &GetTopicParams {
                     from_timestamp: Some(from.to_rfc3339()),
                     to_timestamp: Some(now.to_rfc3339()),
-                    map_id: Some(first_topic.map_id.clone()),
+                    map_id: first_topic.map_id.clone(),
                     ..Default::default()
                 },
             )

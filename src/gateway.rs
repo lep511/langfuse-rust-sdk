@@ -699,7 +699,8 @@ impl GatewayClientBuilder {
             Some(client) => (client, self.timeout),
             None => {
                 let timeout = self.timeout.unwrap_or(DEFAULT_TIMEOUT);
-                let client = Client::builder()
+                let client = crate::http::client_builder()
+                    .map_err(LangfuseError::Transport)?
                     .timeout(timeout)
                     .connect_timeout(CONNECT_TIMEOUT.min(timeout))
                     .build()

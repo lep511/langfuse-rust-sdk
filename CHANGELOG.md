@@ -46,9 +46,23 @@ All notable changes to this crate are documented here. The format follows
   `map_id`, `map_kind`, `map_name`, `clustering_run_id`, `live_map_ids` and
   `created_at`; `TopicList.window` is an `Option`. The new fields of the query
   structs require `..Default::default()` in struct literals.
-- Dependencies: `reqwest` 0.13 (the TLS feature is now `rustls`, which uses
-  aws-lc-rs and the platform certificate verifier), `rand` 0.10, `base64` 0.23;
-  `integration-tests` uses rig 0.47.
+- **Unstable**: the new topic fields (`stable_id`, `map_id`, `map_kind`,
+  `map_name`, `clustering_run_id`, `created_at`, `TopicFacetCounts.window`)
+  are `Option`s, `None` from servers older than the 2026-12-04 spec, whose
+  responses keep parsing.
+- **Breaking**: `reqwest` 0.13 (was 0.12). `reqwest::Client` and
+  `reqwest::Error` are part of the public API (`ConfigBuilder::http_client`,
+  `GatewayClientBuilder::http_client`, `LangfuseError::Transport`), so
+  applications that build their own client or inspect transport errors must
+  move to reqwest 0.13 too; the next release is 0.12.0.
+- TLS: reqwest 0.13's `rustls` feature uses the aws-lc-rs crypto provider, so
+  building the SDK now compiles aws-lc's C code and needs a C compiler (see
+  `docs/build-footprint.md`). The clients the SDK builds itself still trust
+  only the bundled Mozilla root certificates (now from `webpki-root-certs`),
+  not the operating system's store, so TLS keeps working in images without a
+  CA bundle. A custom `reqwest::Client` uses reqwest 0.13's default, the OS
+  store through `rustls-platform-verifier`.
+- Dependencies: `rand` 0.10, `base64` 0.23; `integration-tests` uses rig 0.47.
 - Operation count: 134 operations (22 unstable), up from 121 (22 unstable).
 
 ### Removed
