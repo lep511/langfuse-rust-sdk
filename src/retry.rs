@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use rand::Rng;
+use rand::RngExt;
 use reqwest::StatusCode;
 
 const DEFAULT_INITIAL_BACKOFF: Duration = Duration::from_secs(1);

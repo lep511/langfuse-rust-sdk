@@ -40,8 +40,8 @@ bedrock = [
 [dependencies]
 langfuse-rust-sdk = { path = ".." }
 flate2 = { version = "1", optional = true }
-rig-core = { version = "0.46", features = ["reqwest"], optional = true }
-rig-agent = { version = "0.46", optional = true }
+rig-core = { version = "0.47", features = ["reqwest"], optional = true }
+rig-agent = { version = "0.47", optional = true }
 tracing-subscriber = { version = "0.3", optional = true }
 # Only the default HTTPS client and the Tokio runtime: the SDK's `rustls`
 # default feature adds the legacy hyper 0.14 / rustls 0.21 stack.
