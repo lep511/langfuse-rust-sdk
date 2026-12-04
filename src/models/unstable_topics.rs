@@ -32,6 +32,16 @@ wire_enum!(TopicSummaryState, "snake_case", {
     Complete,
     NotApplicable,
     InsufficientInput,
+    EmptyInput,
+    InputTooLarge,
+});
+
+wire_enum!(
+    /// Kind of a topic map: continuous (`live_<id>`) or a one-off analysis
+    /// (`snapshot_<id>`).
+    TopicMapKind, "lowercase", {
+    Live,
+    Snapshot,
 });
 
 wire_enum!(TopicAssignmentStatus, "lowercase", {
@@ -46,21 +56,56 @@ pub struct TopicFacet {
     pub name: String,
     pub description: String,
     pub is_built_in: bool,
-    /// Whether a Topics rule runs the facet (true for all facets without rules).
+    /// Whether a live map runs the facet.
     pub active: bool,
-    pub rule_ids: Vec<String>,
+    /// Prefixed IDs (`live_<id>`) of the live maps that include the facet.
+    #[serde(default)]
+    pub live_map_ids: Vec<String>,
     /// Latest facet version.
     pub version: i64,
     /// Prompt of the latest version.
     pub prompt: String,
-    /// Run that produced the current map; `None` before the first map.
-    pub published_run: Option<TopicFacetPublishedRun>,
+}
+
+/// A topic map: traces selected by a filter, clustered across its facets
+/// (spec `unstableTopicMap`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TopicMap {
+    /// `live_<id>` or `snapshot_<id>`.
+    pub id: String,
+    pub kind: TopicMapKind,
+    pub name: String,
+    /// Whether automatic processing is enabled (live maps only).
+    pub enabled: Option<bool>,
+    /// Execution status (snapshots only): `queued`, `running`, `completed`,
+    /// `completed_with_errors` or `failed`.
+    pub status: Option<String>,
+    /// Observation or trace filter selecting the map's traces, returned verbatim.
+    pub filter: Vec<EvaluationRuleReadFilter>,
+    /// Fraction of matching traces processed, between 0 and 1 (live maps only).
+    pub sampling: Option<f64>,
+    /// Fixed trace time window (snapshots only).
+    pub window: Option<TopicWindow>,
+    pub facet_ids: Vec<String>,
+    /// Most recent completed refit across the map's facets (live maps only).
+    pub last_refit_at: Option<DateTime<Utc>>,
+    pub created_at: Option<DateTime<Utc>>,
+    pub updated_at: DateTime<Utc>,
+    /// Serving clustering run and topic count of each facet.
+    pub facets: Vec<TopicMapFacet>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TopicFacetPublishedRun {
-    pub id: String,
+pub struct TopicMapFacet {
+    pub facet_id: String,
+    pub facet_name: String,
+    pub facet_version: i64,
+    /// Serving clustering run; `None` before the first completed run.
+    pub clustering_run_id: Option<String>,
+    /// Facet execution outcome (snapshots only).
+    pub outcome: Option<String>,
     pub completed_at: Option<DateTime<Utc>>,
     pub topic_count: i64,
 }
@@ -85,19 +130,23 @@ pub struct TopicWindow {
 #[serde(rename_all = "camelCase")]
 pub struct Topic {
     /// Stable id, kept across map updates.
-    pub id: String,
+    pub stable_id: String,
+    /// Id of this topic version.
     pub version_id: String,
     pub name: String,
     pub description: String,
     pub facet: TopicFacetRef,
-    /// `None` when the project has no rule.
-    pub rule_id: Option<String>,
-    pub run_id: String,
-    /// Traces in the window currently assigned to this topic.
+    /// `live_<id>` or `snapshot_<id>`.
+    pub map_id: String,
+    pub map_kind: TopicMapKind,
+    pub map_name: String,
+    /// Serving clustering run that contains the topic.
+    pub clustering_run_id: String,
+    /// Traces in the window whose current result for this map and facet is this topic.
     pub trace_count: i64,
 }
 
-/// Response of `GET /api/public/unstable/topics/{topicId}`.
+/// Response of `GET /api/public/unstable/topics/{topicStableId}`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopicWithStatus {
@@ -117,14 +166,21 @@ pub struct TopicStatusCounts {
     pub awaiting_map: i64,
     pub not_applicable: i64,
     pub insufficient_input: i64,
+    #[serde(default)]
+    pub empty_input: i64,
+    #[serde(default)]
+    pub input_too_large: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopicFacetCounts {
     pub facet: TopicFacetRef,
-    pub rule_id: Option<String>,
-    pub published_run_id: Option<String>,
+    pub map_id: String,
+    pub map_kind: TopicMapKind,
+    pub map_name: String,
+    pub clustering_run_id: Option<String>,
+    pub window: TopicWindow,
     pub counts: TopicStatusCounts,
 }
 
@@ -132,24 +188,12 @@ pub struct TopicFacetCounts {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopicList {
-    pub window: TopicWindow,
+    /// Shared window of the query; `None` when the matched maps have distinct windows.
+    pub window: Option<TopicWindow>,
     pub data: Vec<Topic>,
-    /// Per-facet trace counts by status.
+    /// Per-(map, facet) trace counts by status.
     pub facets: Vec<TopicFacetCounts>,
     pub meta: PageMeta,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TopicRule {
-    pub id: String,
-    pub name: String,
-    /// Observation filter selecting the rule's traces, returned verbatim.
-    pub filter: Vec<EvaluationRuleReadFilter>,
-    /// Fraction of matching traces processed, between 0 and 1.
-    pub sampling: f64,
-    pub facet_ids: Vec<String>,
-    pub updated_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -167,7 +211,7 @@ pub struct TopicSummary {
     /// Set when `state` is `complete`.
     pub summary: Option<String>,
     pub summary_truncated: bool,
-    pub processed_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
 }
 
 /// Cursor metadata of summaries and assignments. Keep fetching until `cursor` is
@@ -183,6 +227,7 @@ pub struct TopicResultListMeta {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopicSummaryList {
+    /// Window the query read.
     pub window: TopicWindow,
     pub data: Vec<TopicSummary>,
     pub meta: TopicResultListMeta,
@@ -191,7 +236,8 @@ pub struct TopicSummaryList {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopicAssignmentTopic {
-    pub id: String,
+    pub stable_id: String,
+    /// Id of this topic version.
     pub version_id: String,
     pub name: String,
 }
@@ -205,18 +251,22 @@ pub struct TopicAssignment {
     pub facet_id: String,
     pub facet_name: String,
     pub facet_version: i64,
-    pub rule_id: Option<String>,
+    /// Map that produced the assignment (`live_<id>` or `snapshot_<id>`).
+    pub map_id: String,
+    pub map_kind: TopicMapKind,
+    pub map_name: String,
+    /// Clustering run that assigned the trace.
+    pub clustering_run_id: Option<String>,
     pub status: TopicAssignmentStatus,
     /// Set when `status` is `assigned`.
     pub topic: Option<TopicAssignmentTopic>,
-    /// `None` for assignments made as traces arrive.
-    pub run_id: Option<String>,
-    pub assigned_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopicAssignmentList {
+    /// Window the query read.
     pub window: TopicWindow,
     pub data: Vec<TopicAssignment>,
     pub meta: TopicResultListMeta,

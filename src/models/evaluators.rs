@@ -86,6 +86,71 @@ pub enum EvaluatorOutputDefinition {
     },
 }
 
+/// One typed question of a decision-model evaluator; each produces one score
+/// (spec `DecisionModelQuestion`, discriminated by `type`).
+///
+/// `instructions` and criterion descriptions are spec `DecisionModelEntry`:
+/// instruction text (1 to 20,000 characters) or any non-null JSON value the
+/// decision model receives as structured instructions.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum DecisionModelQuestion {
+    #[serde(rename_all = "camelCase")]
+    Choice {
+        id: String,
+        score_name: String,
+        instructions: serde_json::Value,
+        criteria: Vec<DecisionModelChoiceCriterion>,
+    },
+    #[serde(rename_all = "camelCase")]
+    Score {
+        id: String,
+        score_name: String,
+        instructions: serde_json::Value,
+        criteria: Vec<DecisionModelScoreCriterion>,
+    },
+    #[serde(rename_all = "camelCase")]
+    Boolean {
+        id: String,
+        score_name: String,
+        instructions: serde_json::Value,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        criteria: Option<DecisionModelBooleanCriteria>,
+    },
+}
+
+/// One possible answer of a [`DecisionModelQuestion::Choice`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecisionModelChoiceCriterion {
+    pub value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<serde_json::Value>,
+}
+
+/// A scoring criterion of a [`DecisionModelQuestion::Score`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecisionModelScoreCriterion {
+    pub description: serde_json::Value,
+}
+
+/// What `true` and `false` mean for a [`DecisionModelQuestion::Boolean`].
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecisionModelBooleanCriteria {
+    #[serde(rename = "true", default, skip_serializing_if = "Option::is_none")]
+    pub r#true: Option<DecisionModelBooleanCriterion>,
+    #[serde(rename = "false", default, skip_serializing_if = "Option::is_none")]
+    pub r#false: Option<DecisionModelBooleanCriterion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecisionModelBooleanCriterion {
+    pub description: serde_json::Value,
+}
+
 /// Definition of an evaluator version (discriminated by `type`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -104,9 +169,17 @@ pub enum EvaluatorDefinition {
         source_code: String,
         source_code_language: CodeEvaluatorSourceCodeLanguage,
     },
+    #[serde(rename_all = "camelCase")]
+    DecisionModel {
+        questions: Vec<DecisionModelQuestion>,
+        /// State keys available to the questions and evaluation-rule mappings.
+        variables: Vec<String>,
+        variable_mapping: Option<Vec<PromptVariableMappingRead>>,
+        model_config: Option<EvaluatorModelConfig>,
+    },
 }
 
-/// Fields shared by both evaluator types (spec `EvaluatorBase`).
+/// Fields shared by every evaluator type (spec `EvaluatorBase`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EvaluatorBase {
@@ -185,6 +258,19 @@ pub enum CreateEvaluatorRequest {
         source_code: String,
         source_code_language: CodeEvaluatorSourceCodeLanguage,
     },
+    #[serde(rename_all = "camelCase")]
+    DecisionModel {
+        name: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+        /// Between 1 and 50; question IDs and score names must be unique.
+        questions: Vec<DecisionModelQuestion>,
+        /// `provider` must be a decision-model connection of the project.
+        model_config: EvaluatorModelConfig,
+        /// At least one mapping. Each `variable` is a state key: a letter or
+        /// underscore, then letters, digits and underscores.
+        variable_mapping: Vec<PromptVariableMappingInput>,
+    },
 }
 
 /// Body of `PATCH /api/public/v2/evaluators/{evaluatorId}`: a metadata-only update
@@ -196,6 +282,7 @@ pub enum UpdateEvaluatorRequest {
     Metadata(UpdateEvaluatorMetadataRequest),
     LlmAsJudge(UpdateLlmAsJudgeEvaluatorRequest),
     Code(UpdateCodeEvaluatorRequest),
+    DecisionModel(UpdateDecisionModelEvaluatorRequest),
 }
 
 /// `description`: `None` keeps it, `Some(None)` clears it, `Some(Some(_))` sets it.
@@ -235,6 +322,19 @@ pub struct UpdateCodeEvaluatorRequest {
     pub description: Option<Option<String>>,
     pub source_code: String,
     pub source_code_language: CodeEvaluatorSourceCodeLanguage,
+}
+
+/// Serialized with `"type": "decision_model"`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename = "decision_model", rename_all = "camelCase")]
+pub struct UpdateDecisionModelEvaluatorRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<Option<String>>,
+    pub questions: Vec<DecisionModelQuestion>,
+    pub model_config: EvaluatorModelConfig,
+    pub variable_mapping: Vec<PromptVariableMappingInput>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

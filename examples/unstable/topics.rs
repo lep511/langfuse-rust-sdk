@@ -1,4 +1,4 @@
-//! Explore the unstable Topics API: list facets, topics, rules,
+//! Explore the unstable Topics API: list facets, topic maps, topics,
 //! summaries and assignments.
 //!
 //! **Read-only:** writes no data. Topics must be enabled on the project;
@@ -12,8 +12,8 @@
 //! ```
 
 use langfuse_rust_sdk::api::unstable_topics::{
-    GetTopicParams, ListTopicAssignmentsParams, ListTopicFacetsParams, ListTopicSummariesParams,
-    ListTopicsParams,
+    GetTopicParams, ListTopicAssignmentsParams, ListTopicFacetsParams, ListTopicMapsParams,
+    ListTopicSummariesParams, ListTopicsParams,
 };
 use langfuse_rust_sdk::models::unstable_topics::TopicsOrderBy;
 use langfuse_rust_sdk::{ClientConfig, LangfuseClient, LangfuseError};
@@ -62,41 +62,38 @@ async fn main() -> Result<(), BoxError> {
         println!("  Name:        {}", facet.name);
         println!("  Description: {}", facet.description);
         println!("  Version:     {}", facet.version);
-        if let Some(run) = &facet.published_run {
-            println!("  Published run: {} ({} topics)", run.id, run.topic_count);
-        } else {
-            println!("  No published run yet.");
-        }
+        println!("  Live maps:   {:?}", facet.live_map_ids);
     }
 
-    // --- LIST RULES ---
-    println!("\nListing topic rules...");
-    let rules = client
+    // --- LIST MAPS ---
+    println!("\nListing topic maps...");
+    let maps = client
         .unstable_topics
-        .list_rules(&ListTopicFacetsParams {
+        .list_maps(&ListTopicMapsParams {
             limit: Some(10),
             ..Default::default()
         })
         .await?;
-    println!("  {} rules", rules.data.len());
-    for r in &rules.data {
+    println!("  {} maps", maps.data.len());
+    for m in &maps.data {
         println!(
-            "    - {} (id: {}, sampling: {}, facets: {})",
-            r.name,
-            r.id,
-            r.sampling,
-            r.facet_ids.len()
+            "    - {} (id: {}, kind: {:?}, facets: {})",
+            m.name,
+            m.id,
+            m.kind,
+            m.facet_ids.len()
         );
     }
 
-    // --- GET RULE ---
-    if let Some(first_rule) = rules.data.first() {
-        println!("\nFetching rule '{}'...", first_rule.name);
-        let rule = client.unstable_topics.get_rule(&first_rule.id).await?;
-        println!("  Name:     {}", rule.name);
-        println!("  Sampling: {}", rule.sampling);
-        println!("  Filters:  {}", rule.filter.len());
-        println!("  Facets:   {:?}", rule.facet_ids);
+    // --- GET MAP ---
+    if let Some(first_map) = maps.data.first() {
+        println!("\nFetching map '{}'...", first_map.name);
+        let map = client.unstable_topics.get_map(&first_map.id).await?;
+        println!("  Name:     {}", map.name);
+        println!("  Filters:  {}", map.filter.len());
+        for f in &map.facets {
+            println!("  Facet {}: {} topics", f.facet_name, f.topic_count);
+        }
     }
 
     // --- LIST TOPICS ---
@@ -113,16 +110,22 @@ async fn main() -> Result<(), BoxError> {
             ..Default::default()
         })
         .await?;
-    println!(
-        "  {} topics, window {} .. {}",
-        topics.data.len(),
-        topics.window.from.format("%Y-%m-%d"),
-        topics.window.to.format("%Y-%m-%d")
-    );
+    match &topics.window {
+        Some(window) => println!(
+            "  {} topics, window {} .. {}",
+            topics.data.len(),
+            window.from.format("%Y-%m-%d"),
+            window.to.format("%Y-%m-%d")
+        ),
+        None => println!(
+            "  {} topics (maps with distinct windows)",
+            topics.data.len()
+        ),
+    }
     for t in &topics.data {
         println!(
-            "    - {} (traces: {}, facet: {})",
-            t.name, t.trace_count, t.facet.name
+            "    - {} (traces: {}, facet: {}, map: {})",
+            t.name, t.trace_count, t.facet.name, t.map_name
         );
     }
 
@@ -132,10 +135,12 @@ async fn main() -> Result<(), BoxError> {
         let topic = client
             .unstable_topics
             .get(
-                &first_topic.id,
+                &first_topic.stable_id,
                 &GetTopicParams {
                     from_timestamp: Some(from.to_rfc3339()),
                     to_timestamp: Some(now.to_rfc3339()),
+                    map_id: Some(first_topic.map_id.clone()),
+                    ..Default::default()
                 },
             )
             .await?;

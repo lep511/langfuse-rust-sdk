@@ -52,6 +52,7 @@ fn dashboard_widget_enums() {
         (DashboardWidgetView::ScoresNumeric, "scores-numeric"),
         (DashboardWidgetView::ScoresBoolean, "scores-boolean"),
         (DashboardWidgetView::ScoresCategorical, "scores-categorical"),
+        (DashboardWidgetView::BillableUnits, "billable-units"),
     ]);
     assert_enum(
         &[
@@ -68,9 +69,46 @@ fn dashboard_widget_enums() {
                 DashboardWidgetViewWithLegacy::ScoresCategorical,
                 "scores-categorical",
             ),
+            (
+                DashboardWidgetViewWithLegacy::BillableUnits,
+                "billable-units",
+            ),
             (DashboardWidgetViewWithLegacy::Traces, "traces"),
         ],
         DashboardWidgetViewWithLegacy::Unknown,
+    );
+    assert_enum(
+        &[
+            (WidgetQueryView::Observations, "observations"),
+            (WidgetQueryView::Traces, "traces"),
+            (WidgetQueryView::Scores, "scores"),
+            (WidgetQueryView::ScoresNumeric, "scores-numeric"),
+            (WidgetQueryView::ScoresBoolean, "scores-boolean"),
+            (WidgetQueryView::ScoresCategorical, "scores-categorical"),
+            (WidgetQueryView::BillableUnits, "billable-units"),
+        ],
+        WidgetQueryView::Unknown,
+    );
+    assert_enum(
+        &[
+            (DashboardMultiQueryFormulaFormat::Number, "number"),
+            (DashboardMultiQueryFormulaFormat::Percent, "percent"),
+        ],
+        DashboardMultiQueryFormulaFormat::Unknown,
+    );
+    assert_enum(
+        &[
+            (DashboardMultiQuerySortDirection::Asc, "asc"),
+            (DashboardMultiQuerySortDirection::Desc, "desc"),
+        ],
+        DashboardMultiQuerySortDirection::Unknown,
+    );
+    assert_enum(
+        &[
+            (DashboardTimeBuckets::Auto, "auto"),
+            (DashboardTimeBuckets::Dashboard, "dashboard"),
+        ],
+        DashboardTimeBuckets::Unknown,
     );
     assert_enum(
         &[
@@ -207,6 +245,8 @@ fn topic_enums() {
             (TopicSummaryState::Complete, "complete"),
             (TopicSummaryState::NotApplicable, "not_applicable"),
             (TopicSummaryState::InsufficientInput, "insufficient_input"),
+            (TopicSummaryState::EmptyInput, "empty_input"),
+            (TopicSummaryState::InputTooLarge, "input_too_large"),
         ],
         TopicSummaryState::Unknown,
     );
@@ -216,5 +256,12 @@ fn topic_enums() {
             (TopicAssignmentStatus::Outlier, "outlier"),
         ],
         TopicAssignmentStatus::Unknown,
+    );
+    assert_enum(
+        &[
+            (TopicMapKind::Live, "live"),
+            (TopicMapKind::Snapshot, "snapshot"),
+        ],
+        TopicMapKind::Unknown,
     );
 }

@@ -25,6 +25,7 @@ pub mod media;
 pub mod metrics;
 pub mod models_api;
 pub mod observations;
+pub mod organization_models;
 pub mod organizations;
 pub mod projects;
 pub mod prompts;

@@ -541,6 +541,92 @@ fn update_llm_as_judge_request_has_type_tag() {
     );
 }
 
+#[test]
+fn decision_model_evaluator_round_trips() {
+    use langfuse_rust_sdk::models::evaluators::*;
+    use serde_json::json;
+    let body = json!({
+        "id": "ev-1", "name": "Triage", "description": null, "createdBy": null,
+        "status": "active", "pausedAt": null, "pausedReason": null, "pausedMessage": null,
+        "evaluationRuleAssignments": [], "createdAt": "2024-06-15T10:30:00Z",
+        "updatedAt": "2024-06-15T10:30:00Z", "versionId": "v-1", "version": 1,
+        "versionCreatedAt": "2024-06-15T10:30:00Z", "versionCreatedBy": null,
+        "type": "decision_model",
+        "questions": [
+            {"type": "choice", "id": "q1", "scoreName": "intent", "instructions": "Pick the intent",
+             "criteria": [{"value": "refund", "description": "Wants money back"}, {"value": "other"}]},
+            {"type": "score", "id": "q2", "scoreName": "quality", "instructions": {"rubric": [1, 2, 3]},
+             "criteria": [{"description": "Correct"}]},
+            {"type": "boolean", "id": "q3", "scoreName": "toxic", "instructions": "Is it toxic?",
+             "criteria": {"true": {"description": "Insults"}, "false": null}}
+        ],
+        "variables": ["input"],
+        "variableMapping": [],
+        "modelConfig": {"provider": "decision", "model": "dm-1"}
+    });
+    let evaluator: Evaluator = serde_json::from_value(body).unwrap();
+    let EvaluatorDefinition::DecisionModel {
+        questions,
+        variables,
+        model_config,
+        ..
+    } = &evaluator.definition
+    else {
+        panic!("expected a decision-model evaluator");
+    };
+    assert_eq!(variables, &["input"]);
+    assert_eq!(model_config.as_ref().unwrap().model, "dm-1");
+    let DecisionModelQuestion::Choice { criteria, .. } = &questions[0] else {
+        panic!("expected a choice question");
+    };
+    assert_eq!(criteria[1].value, "other");
+    assert!(criteria[1].description.is_none());
+    let DecisionModelQuestion::Score { instructions, .. } = &questions[1] else {
+        panic!("expected a score question");
+    };
+    assert_eq!(instructions, &json!({"rubric": [1, 2, 3]}));
+    let DecisionModelQuestion::Boolean { criteria, .. } = &questions[2] else {
+        panic!("expected a boolean question");
+    };
+    let criteria = criteria.as_ref().unwrap();
+    assert_eq!(criteria.r#true.as_ref().unwrap().description, "Insults");
+    assert!(criteria.r#false.is_none());
+
+    let req = UpdateEvaluatorRequest::DecisionModel(UpdateDecisionModelEvaluatorRequest {
+        name: None,
+        description: Some(None),
+        questions: vec![DecisionModelQuestion::Boolean {
+            id: "q3".into(),
+            score_name: "toxic".into(),
+            instructions: json!("Is it toxic?"),
+            criteria: Some(DecisionModelBooleanCriteria {
+                r#true: Some(DecisionModelBooleanCriterion {
+                    description: json!("Insults"),
+                }),
+                r#false: None,
+            }),
+        }],
+        model_config: EvaluatorModelConfig {
+            provider: "decision".into(),
+            model: "dm-1".into(),
+        },
+        variable_mapping: vec![],
+    });
+    assert_eq!(
+        serde_json::to_value(&req).unwrap(),
+        json!({
+            "type": "decision_model",
+            "description": null,
+            "questions": [{
+                "type": "boolean", "id": "q3", "scoreName": "toxic", "instructions": "Is it toxic?",
+                "criteria": {"true": {"description": "Insults"}}
+            }],
+            "modelConfig": {"provider": "decision", "model": "dm-1"},
+            "variableMapping": []
+        })
+    );
+}
+
 // ═══════════════════════════════════════════════════════════════════════
 //  LLM connections
 // ═══════════════════════════════════════════════════════════════════════
@@ -624,4 +710,23 @@ fn membership_role_values() {
         ],
         MembershipRole::Unknown,
     );
+}
+
+#[test]
+fn model_scope_values() {
+    use langfuse_rust_sdk::models::models_api::ModelScope;
+    use langfuse_rust_sdk::models::organization_models::OrganizationModelScopeFilter;
+    assert_enum(
+        &[
+            (ModelScope::Project, "PROJECT"),
+            (ModelScope::Organization, "ORGANIZATION"),
+            (ModelScope::Langfuse, "LANGFUSE"),
+        ],
+        ModelScope::Unknown,
+    );
+    assert_serialized(&[
+        (OrganizationModelScopeFilter::Organization, "ORGANIZATION"),
+        (OrganizationModelScopeFilter::Langfuse, "LANGFUSE"),
+        (OrganizationModelScopeFilter::All, "ALL"),
+    ]);
 }

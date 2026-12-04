@@ -1,8 +1,11 @@
 mod common;
 
 use common::*;
-use langfuse_rust_sdk::api::scim::ListScimUsersParams;
-use langfuse_rust_sdk::models::scim::{CreateScimUserRequest, ScimEmail, ScimName};
+use langfuse_rust_sdk::api::scim::{ListScimGroupsParams, ListScimUsersParams, ScimGroupParams};
+use langfuse_rust_sdk::models::scim::{
+    CreateScimUserRequest, ReplaceScimUserRequest, ScimEmail, ScimGroupMemberReference,
+    ScimGroupRequest, ScimName, ScimPatchOperation, ScimPatchRequest,
+};
 use serde_json::{Value, json};
 use wiremock::matchers::{body_json, method, path, query_param};
 use wiremock::{Mock, ResponseTemplate};
@@ -210,4 +213,224 @@ async fn delete_user_accepts_empty_object_and_204() {
 
     client.scim.delete_user("u-1").await.unwrap();
     client.scim.delete_user("u-2").await.unwrap();
+}
+
+fn group_json() -> Value {
+    json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+        "id": "g-1",
+        "displayName": "Engineering",
+        "externalId": "okta-1",
+        "members": [{
+            "value": "u-1", "display": "ada@example.com",
+            "$ref": "https://cloud.langfuse.com/api/public/scim/Users/u-1", "type": "User"
+        }],
+        "meta": {
+            "resourceType": "Group", "created": "2024-06-15T10:30:00Z",
+            "lastModified": "2024-06-15T10:30:00Z", "location": "/api/public/scim/Groups/g-1"
+        }
+    })
+}
+
+#[tokio::test]
+async fn replace_and_patch_user() {
+    let (client, server) = test_client().await;
+    Mock::given(method("PUT"))
+        .and(path(format!("{BASE}/Users/u-1")))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+            "active": true,
+            "roles": ["ADMIN"]
+        })))
+        .respond_with(json(
+            200,
+            json!({
+                "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+                "id": "u-1", "userName": "ada@example.com",
+                "meta": {"resourceType": "User", "created": null, "lastModified": null}
+            }),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("PATCH"))
+        .and(path(format!("{BASE}/Users/u-1")))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "replace", "path": "active", "value": false}]
+        })))
+        .respond_with(json(200, user_json()))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let summary = client
+        .scim
+        .replace_user(
+            "u-1",
+            &ReplaceScimUserRequest {
+                active: Some(true),
+                roles: Some(vec!["ADMIN".into()]),
+                ..ReplaceScimUserRequest::new()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(summary.user_name, "ada@example.com");
+    let user = client
+        .scim
+        .patch_user(
+            "u-1",
+            &ScimPatchRequest::new(vec![ScimPatchOperation {
+                op: "replace".into(),
+                path: Some("active".into()),
+                value: Some(json!(false)),
+            }]),
+        )
+        .await
+        .unwrap();
+    assert_eq!(user.id, "u-1");
+}
+
+#[tokio::test]
+async fn list_groups_with_excluded_members() {
+    let (client, server) = test_client().await;
+    let mut group = group_json();
+    group.as_object_mut().unwrap().remove("members");
+    Mock::given(method("GET"))
+        .and(path(format!("{BASE}/Groups")))
+        .respond_with(json(
+            200,
+            json!({
+                "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+                "totalResults": 1, "startIndex": 1, "itemsPerPage": 1,
+                "Resources": [group]
+            }),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let resp = client
+        .scim
+        .list_groups(&ListScimGroupsParams {
+            filter: Some(r#"displayName eq "Engineering""#.into()),
+            excluded_attributes: Some("members".into()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert_eq!(resp.resources[0].display_name, "Engineering");
+    assert!(resp.resources[0].members.is_none());
+    let req = single_request(&server).await;
+    assert_eq!(
+        query_pairs(&req),
+        vec![
+            (
+                "filter".to_string(),
+                r#"displayName eq "Engineering""#.to_string()
+            ),
+            ("excludedAttributes".to_string(), "members".to_string()),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn create_get_replace_patch_delete_group() {
+    let (client, server) = test_client().await;
+    Mock::given(method("POST"))
+        .and(path(format!("{BASE}/Groups")))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+            "displayName": "Engineering",
+            "members": [{"value": "u-1"}]
+        })))
+        .respond_with(json(200, group_json()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(format!("{BASE}/Groups/g-1")))
+        .respond_with(json(200, group_json()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path(format!("{BASE}/Groups/g-1")))
+        .and(query_param("excludedAttributes", "members"))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+            "displayName": "Platform",
+            "externalId": "okta-1"
+        })))
+        .respond_with(json(200, group_json()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("PATCH"))
+        .and(path(format!("{BASE}/Groups/g-1")))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "add", "path": "members", "value": [{"value": "u-2"}]}]
+        })))
+        .respond_with(json(200, group_json()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path(format!("{BASE}/Groups/g-1")))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let group = client
+        .scim
+        .create_group(&ScimGroupRequest {
+            members: Some(vec![ScimGroupMemberReference {
+                value: "u-1".into(),
+            }]),
+            ..ScimGroupRequest::new("Engineering")
+        })
+        .await
+        .unwrap();
+    let member = &group.members.as_ref().unwrap()[0];
+    assert_eq!(
+        member.r#ref,
+        "https://cloud.langfuse.com/api/public/scim/Users/u-1"
+    );
+    assert_eq!(member.r#type, "User");
+    client
+        .scim
+        .get_group("g-1", &ScimGroupParams::default())
+        .await
+        .unwrap();
+    client
+        .scim
+        .replace_group(
+            "g-1",
+            &ScimGroupRequest {
+                external_id: Some("okta-1".into()),
+                ..ScimGroupRequest::new("Platform")
+            },
+            &ScimGroupParams {
+                excluded_attributes: Some("members".into()),
+            },
+        )
+        .await
+        .unwrap();
+    client
+        .scim
+        .patch_group(
+            "g-1",
+            &ScimPatchRequest::new(vec![ScimPatchOperation {
+                op: "add".into(),
+                path: Some("members".into()),
+                value: Some(json!([{"value": "u-2"}])),
+            }]),
+            &ScimGroupParams::default(),
+        )
+        .await
+        .unwrap();
+    client.scim.delete_group("g-1").await.unwrap();
 }

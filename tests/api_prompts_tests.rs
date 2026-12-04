@@ -2,7 +2,9 @@ mod common;
 
 use common::*;
 use langfuse_rust_sdk::api::prompt_version::UpdatePromptVersionRequest;
-use langfuse_rust_sdk::api::prompts::{DeletePromptParams, GetPromptParams, ListPromptsParams};
+use langfuse_rust_sdk::api::prompts::{
+    DeletePromptParams, GetPromptParams, ListPromptsParams, ListPromptsV3Params,
+};
 use langfuse_rust_sdk::models::enums::PromptType;
 use langfuse_rust_sdk::models::prompts::{ChatPromptMessage, CreatePromptRequest, Prompt};
 use serde_json::{Value, json};
@@ -267,4 +269,54 @@ async fn update_prompt_version_sends_remove_labels() {
         .await
         .unwrap();
     assert!(matches!(prompt, Prompt::Text { .. }));
+}
+
+#[tokio::test]
+async fn list_prompts_v3_sends_cursor_and_parses_versions() {
+    let (client, server) = test_client().await;
+    Mock::given(method("GET"))
+        .and(path("/api/public/v3/prompts"))
+        .respond_with(json(
+            200,
+            json!({
+                "data": [{
+                    "name": "tools/search", "type": "chat", "tags": ["tools"],
+                    "latestVersion": 3, "latestVersionCreatedAt": TS,
+                    "productionVersion": 2, "productionVersionCreatedAt": TS
+                }, {
+                    "name": "draft", "type": "text", "tags": [],
+                    "latestVersion": 1, "latestVersionCreatedAt": TS,
+                    "productionVersion": null, "productionVersionCreatedAt": null
+                }],
+                "meta": {"cursor": "next", "limit": 2}
+            }),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let page = client
+        .prompts
+        .list_v3(&ListPromptsV3Params {
+            version: Some(2),
+            cursor: Some("c0".into()),
+            limit: Some(2),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert_eq!(page.data[0].r#type, PromptType::Chat);
+    assert_eq!(page.data[0].production_version, Some(2));
+    assert!(page.data[1].production_version.is_none());
+    assert_eq!(page.meta.cursor.as_deref(), Some("next"));
+
+    let req = single_request(&server).await;
+    assert_eq!(
+        query_pairs(&req),
+        vec![
+            ("version".to_string(), "2".to_string()),
+            ("cursor".to_string(), "c0".to_string()),
+            ("limit".to_string(), "2".to_string()),
+        ]
+    );
 }

@@ -53,7 +53,10 @@ async fn main() -> Result<(), BoxError> {
     // --- GET ---
     println!("\nFetching the widget by id...");
     let fetched = client.unstable_dashboard_widgets.get(&widget_id).await?;
-    assert_eq!(fetched.id, widget_id);
+    assert_eq!(fetched.id(), widget_id);
+    let fetched = fetched
+        .valid()
+        .ok_or("the server could not interpret the widget")?;
     println!("  Name:        {}", fetched.name);
     println!("  Description: {}", fetched.description);
     println!("  Dimensions:  {:?}", fetched.dimensions);
@@ -71,7 +74,10 @@ async fn main() -> Result<(), BoxError> {
         page.data.len()
     );
     for w in &page.data {
-        println!("    - {} ({:?})", w.name, w.chart_type);
+        match w.valid() {
+            Some(w) => println!("    - {} ({:?})", w.name, w.chart_type),
+            None => println!("    - {} (invalid)", w.name()),
+        }
     }
 
     // --- UPDATE ---

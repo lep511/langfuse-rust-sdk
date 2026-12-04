@@ -128,7 +128,8 @@ async fn main() -> Result<(), BoxError> {
     );
     // The server extracts the variables of the prompt.
     let variables = match &evaluator.definition {
-        EvaluatorDefinition::LlmAsJudge { variables, .. } => variables.clone(),
+        EvaluatorDefinition::LlmAsJudge { variables, .. }
+        | EvaluatorDefinition::DecisionModel { variables, .. } => variables.clone(),
         EvaluatorDefinition::Code { .. } => Vec::new(),
     };
     println!("  prompt variables: {}", variables.join(", "));

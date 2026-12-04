@@ -28,6 +28,10 @@ pub struct Model {
     pub tokenizer_id: Option<String>,
     /// Legacy tokenizer configuration, kept for API compatibility.
     pub tokenizer_config: Option<serde_json::Value>,
+    /// Who owns the definition. `None` from servers that predate the field.
+    #[serde(default)]
+    pub scope: Option<ModelScope>,
+    /// Deprecated: `scope == Some(ModelScope::Langfuse)`.
     #[serde(default)]
     pub is_langfuse_managed: bool,
     pub created_at: DateTime<Utc>,
@@ -37,6 +41,17 @@ pub struct Model {
     #[serde(default)]
     pub pricing_tiers: Vec<PricingTier>,
 }
+
+wire_enum!(
+    /// Owner of a model definition (spec `ModelScope`).
+    ModelScope, "SCREAMING_SNAKE_CASE", {
+    /// Defined in the project.
+    Project,
+    /// Defined for every project of the organization.
+    Organization,
+    /// Managed by Langfuse.
+    Langfuse,
+});
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]

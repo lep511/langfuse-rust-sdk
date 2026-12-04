@@ -2,7 +2,7 @@ mod common;
 
 use common::*;
 use langfuse_rust_sdk::models::enums::ModelUsageUnit;
-use langfuse_rust_sdk::models::models_api::CreateModelRequest;
+use langfuse_rust_sdk::models::models_api::{CreateModelRequest, ModelScope};
 use langfuse_rust_sdk::pagination::PageParams;
 use serde_json::{Value, json};
 use wiremock::matchers::{body_partial_json, method, path, query_param};
@@ -20,6 +20,7 @@ fn model_json() -> Value {
         "totalPrice": null,
         "tokenizerId": null,
         "tokenizerConfig": null,
+        "scope": "PROJECT",
         "isLangfuseManaged": false,
         "createdAt": TS,
         "prices": {"input": {"price": 0.001}},
@@ -49,6 +50,7 @@ async fn list_models_parses_iso_start_date() {
         })
         .await
         .unwrap();
+    assert_eq!(page.data[0].scope, Some(ModelScope::Project));
     let start = page.data[0].start_date.unwrap();
     assert_eq!(start.to_rfc3339(), "2025-01-01T00:00:00+00:00");
 }

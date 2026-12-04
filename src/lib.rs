@@ -297,6 +297,7 @@ use crate::api::media::MediaClient;
 use crate::api::metrics::MetricsClient;
 use crate::api::models::ModelsClient;
 use crate::api::observations::ObservationsClient;
+use crate::api::organization_models::OrganizationModelsClient;
 use crate::api::organizations::OrganizationsClient;
 use crate::api::projects::ProjectsClient;
 use crate::api::prompt_version::PromptVersionClient;
@@ -373,6 +374,8 @@ pub struct LangfuseClient {
     pub metrics: MetricsClient,
     /// Organization-level operations.
     pub organizations: OrganizationsClient,
+    /// Organization-level LLM model definitions.
+    pub organization_models: OrganizationModelsClient,
     /// SCIM 2.0 user provisioning.
     pub scim: ScimClient,
     /// *(unstable)* Organization billable units.
@@ -539,6 +542,9 @@ impl LangfuseClient {
                 http: Arc::clone(&http),
             },
             organizations: OrganizationsClient {
+                http: Arc::clone(&http),
+            },
+            organization_models: OrganizationModelsClient {
                 http: Arc::clone(&http),
             },
             scim: ScimClient {

@@ -9,7 +9,8 @@ use langfuse_rust_sdk::api::comments::ListCommentsParams;
 use langfuse_rust_sdk::api::dataset_items::ListDatasetItemsParams;
 use langfuse_rust_sdk::api::experiments::{ListExperimentItemsParams, ListExperimentsParams};
 use langfuse_rust_sdk::api::observations::ListObservationsParams;
-use langfuse_rust_sdk::api::prompts::ListPromptsParams;
+use langfuse_rust_sdk::api::organization_models::ListOrganizationModelsParams;
+use langfuse_rust_sdk::api::prompts::{ListPromptsParams, ListPromptsV3Params};
 use langfuse_rust_sdk::api::scores::ListScoresParams;
 use langfuse_rust_sdk::pagination::{CursorParams, PageParams, Pages};
 use serde_json::{Value, json};
@@ -408,6 +409,7 @@ async fn every_page_based_method_paginates() {
         "/api/public/dataset-items",
         "/api/public/v2/datasets",
         "/api/public/models",
+        "/api/public/organizations/models",
         "/api/public/llm-connections",
         "/api/public/organizations/llm-connections",
         "/api/public/annotation-queues",
@@ -428,6 +430,11 @@ async fn every_page_based_method_paginates() {
     .await;
     assert_two_pages(c.datasets.list_pages(PageParams::default())).await;
     assert_two_pages(c.models.list_pages(PageParams::default())).await;
+    assert_two_pages(
+        c.organization_models
+            .list_pages(ListOrganizationModelsParams::default()),
+    )
+    .await;
     assert_two_pages(c.llm_connections.list_pages(PageParams::default())).await;
     assert_two_pages(
         c.llm_connections
@@ -447,14 +454,14 @@ async fn every_page_based_method_paginates() {
 #[cfg(feature = "unstable")]
 #[tokio::test]
 async fn every_unstable_page_based_method_paginates() {
-    use langfuse_rust_sdk::api::unstable_topics::{ListTopicFacetsParams, ListTopicRulesParams};
+    use langfuse_rust_sdk::api::unstable_topics::{ListTopicFacetsParams, ListTopicMapsParams};
 
     let (client, server) = test_client().await;
     for route in [
         "/api/public/unstable/dashboards",
         "/api/public/unstable/dashboard-widgets",
         "/api/public/unstable/topic-facets",
-        "/api/public/unstable/topic-rules",
+        "/api/public/unstable/topic-maps",
     ] {
         mount_two_pages(&server, route).await;
     }
@@ -473,7 +480,7 @@ async fn every_unstable_page_based_method_paginates() {
     .await;
     assert_two_pages(
         c.unstable_topics
-            .list_rules_pages(ListTopicRulesParams::default()),
+            .list_maps_pages(ListTopicMapsParams::default()),
     )
     .await;
 }
@@ -489,6 +496,7 @@ async fn every_cursor_based_method_paginates() {
         "/api/public/experiments",
         "/api/public/experiment-items",
         "/api/public/v2/evaluation-rules",
+        "/api/public/v3/prompts",
     ] {
         mount_two_cursor_pages(&server, route).await;
     }
@@ -509,6 +517,7 @@ async fn every_cursor_based_method_paginates() {
     )
     .await;
     assert_two_pages(c.evaluation_rules.list_pages(CursorParams::default())).await;
+    assert_two_pages(c.prompts.list_v3_pages(ListPromptsV3Params::default())).await;
 }
 
 // ═══════════════════════════════════════════════════════════════════════

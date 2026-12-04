@@ -58,7 +58,7 @@ async fn list_widgets_parses_legacy_traces_view() {
         })
         .await
         .unwrap();
-    let widget = &page.data[0];
+    let widget = page.data[0].valid().unwrap();
     assert_eq!(widget.view, DashboardWidgetViewWithLegacy::Traces);
     assert_eq!(widget.chart_type, DashboardWidgetChartType::PivotTable);
     assert_eq!(widget.chart_config.row_limit, Some(20));
@@ -134,7 +134,109 @@ async fn get_widget() {
         .await;
 
     let widget = client.unstable_dashboard_widgets.get("w-1").await.unwrap();
+    assert_eq!(widget.id(), "w-1");
+    let widget = widget.valid().unwrap();
     assert_eq!(widget.view, DashboardWidgetViewWithLegacy::ScoresNumeric);
+    assert!(widget.definition.is_none());
+}
+
+#[tokio::test]
+async fn get_widget_with_multi_query_definition() {
+    let (client, server) = test_client().await;
+    let mut body = widget_json("billable-units");
+    body["revision"] = json!(3);
+    body["invalid"] = json!(false);
+    body["definition"] = json!({
+        "schemaVersion": 1,
+        "kind": "multiQuery",
+        "config": {
+            "title": "Cost", "description": "",
+            "queries": [{
+                "id": "q1", "label": "Units", "view": "billable-units",
+                "metrics": [{"id": "units", "label": null, "measure": "units", "aggregation": "sum", "hidden": false}],
+                "dimensions": [], "filters": [],
+                "orderBy": [{"field": "units", "direction": "desc"}]
+            }],
+            "display": {"chartType": "NUMBER", "timeBuckets": "dashboard"},
+            "formulas": [{"id": "f1", "label": "", "expression": "q1.units * 2", "format": "percent"}]
+        }
+    });
+    Mock::given(method("GET"))
+        .and(path(format!("{BASE}/w-1")))
+        .respond_with(json(200, body))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let read = client.unstable_dashboard_widgets.get("w-1").await.unwrap();
+    let widget = read.valid().unwrap();
+    assert_eq!(widget.view, DashboardWidgetViewWithLegacy::BillableUnits);
+    assert_eq!(widget.revision, Some(3));
+    let Some(DashboardWidgetDefinition::MultiQuery {
+        schema_version,
+        config,
+    }) = &widget.definition
+    else {
+        panic!("expected a multi-query definition");
+    };
+    assert_eq!(*schema_version, 1);
+    assert_eq!(config.queries[0].view, WidgetQueryView::BillableUnits);
+    assert_eq!(
+        config.queries[0].order_by.as_ref().unwrap()[0].direction,
+        DashboardMultiQuerySortDirection::Desc
+    );
+    assert_eq!(
+        config.display.time_buckets,
+        Some(DashboardTimeBuckets::Dashboard)
+    );
+    assert_eq!(
+        config.formulas.as_ref().unwrap()[0].format,
+        DashboardMultiQueryFormulaFormat::Percent
+    );
+}
+
+#[tokio::test]
+async fn list_widgets_keeps_invalid_widgets_as_stored() {
+    let (client, server) = test_client().await;
+    Mock::given(method("GET"))
+        .and(path(BASE))
+        .respond_with(json(
+            200,
+            json!({
+                "data": [{
+                    "id": "w-2", "createdAt": TS, "updatedAt": TS, "name": "Broken", "description": "",
+                    "revision": null, "invalid": true, "view": "future-view", "chartType": "SANKEY",
+                    "definition": {"kind": "future"}, "dimensions": null, "metrics": [{"x": 1}],
+                    "filters": [], "chartConfig": {}
+                }, {
+                    "id": "w-3", "createdAt": TS, "updatedAt": TS, "name": "Notes", "description": "",
+                    "view": "observations", "dimensions": [], "metrics": [], "filters": [],
+                    "chartType": "NUMBER", "chartConfig": {"type": "NUMBER"},
+                    "definition": {"schemaVersion": 1, "kind": "markdown", "config": {"title": "Notes", "content": "# Hi"}}
+                }],
+                "meta": {"page": 1, "limit": 50, "totalItems": 2, "totalPages": 1}
+            }),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let page = client
+        .unstable_dashboard_widgets
+        .list(&PageParams::default())
+        .await
+        .unwrap();
+    let DashboardWidgetRead::Invalid(broken) = &page.data[0] else {
+        panic!("expected an invalid widget");
+    };
+    assert_eq!(page.data[0].name(), "Broken");
+    assert_eq!(broken.chart_type, "SANKEY");
+    assert_eq!(broken.metrics, json!([{"x": 1}]));
+    let notes = page.data[1].valid().unwrap();
+    let Some(DashboardWidgetDefinition::Markdown { config, .. }) = &notes.definition else {
+        panic!("expected a markdown definition");
+    };
+    assert_eq!(config.content, "# Hi");
 }
 
 #[tokio::test]

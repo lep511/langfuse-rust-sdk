@@ -5,8 +5,8 @@ use std::sync::Arc;
 use crate::error::LangfuseError;
 use crate::http::{HttpClient, encode_path_segment};
 use crate::models::unstable_dashboard_widgets::{
-    CreateDashboardWidgetRequest, DashboardWidget, DeleteDashboardWidgetResponse,
-    UpdateDashboardWidgetRequest,
+    CreateDashboardWidgetRequest, DashboardWidget, DashboardWidgetRead,
+    DeleteDashboardWidgetResponse, UpdateDashboardWidgetRequest,
 };
 use crate::pagination::{PageParams, Pages, Paginated, paginate_pages};
 
@@ -24,13 +24,13 @@ impl UnstableDashboardWidgetsClient {
     pub async fn list(
         &self,
         params: &PageParams,
-    ) -> Result<Paginated<DashboardWidget>, LangfuseError> {
+    ) -> Result<Paginated<DashboardWidgetRead>, LangfuseError> {
         self.http.get_with_query(BASE, params).await
     }
 
     /// Lazily stream every page of [`list`](Self::list), following `meta.totalPages`;
     /// see [`pagination`](crate::pagination).
-    pub fn list_pages(&self, params: PageParams) -> Pages<'_, Paginated<DashboardWidget>> {
+    pub fn list_pages(&self, params: PageParams) -> Pages<'_, Paginated<DashboardWidgetRead>> {
         paginate_pages(
             params,
             move |params| async move { self.list(&params).await },
@@ -46,7 +46,7 @@ impl UnstableDashboardWidgetsClient {
     }
 
     /// `GET /api/public/unstable/dashboard-widgets/{widgetId}`
-    pub async fn get(&self, widget_id: &str) -> Result<DashboardWidget, LangfuseError> {
+    pub async fn get(&self, widget_id: &str) -> Result<DashboardWidgetRead, LangfuseError> {
         self.http.get(&widget_path(widget_id)).await
     }
 

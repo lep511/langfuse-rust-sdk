@@ -741,6 +741,57 @@ pub mod observations {
     }
 }
 
+/// Blocking clients of [`crate::api::organization_models`].
+pub mod organization_models {
+    #![allow(unused_imports)]
+    pub use crate::api::organization_models::*;
+    use crate::blocking::{BlockingPages, Runtime};
+    use crate::error::LangfuseError;
+    use crate::http::{HttpClient, encode_path_segment};
+    use crate::models::organization_models::{
+        DeleteOrganizationModelResponse, OrganizationModel, OrganizationModelScopeFilter,
+        UpsertOrganizationModelRequest,
+    };
+    use crate::pagination::{Pages, Paginated, impl_page_query, paginate_pages};
+    use serde::Serialize;
+    use std::sync::Arc;
+
+    /// Blocking version of [`OrganizationModelsClient`](crate::api::organization_models::OrganizationModelsClient).
+    #[derive(Clone)]
+    pub struct OrganizationModelsClient {
+        pub(crate) inner: crate::api::organization_models::OrganizationModelsClient,
+        pub(crate) runtime: std::sync::Arc<Runtime>,
+    }
+
+    impl std::fmt::Debug for OrganizationModelsClient {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("OrganizationModelsClient")
+                .finish_non_exhaustive()
+        }
+    }
+
+    impl OrganizationModelsClient {
+        crate::blocking::blocking_methods! {
+            /// Blocking [`list`](crate::api::organization_models::OrganizationModelsClient::list).
+            fn list(&self, params: &ListOrganizationModelsParams) -> Result<Paginated<OrganizationModel>, LangfuseError>;
+            /// Blocking [`upsert`](crate::api::organization_models::OrganizationModelsClient::upsert).
+            fn upsert(&self, req: &UpsertOrganizationModelRequest) -> Result<OrganizationModel, LangfuseError>;
+            /// Blocking [`get`](crate::api::organization_models::OrganizationModelsClient::get).
+            fn get(&self, id: &str) -> Result<OrganizationModel, LangfuseError>;
+            /// Blocking [`delete`](crate::api::organization_models::OrganizationModelsClient::delete).
+            fn delete(&self, id: &str) -> Result<DeleteOrganizationModelResponse, LangfuseError>;
+        }
+
+        /// Blocking [`list_pages`](crate::api::organization_models::OrganizationModelsClient::list_pages): an iterator over the pages.
+        pub fn list_pages(
+            &self,
+            params: ListOrganizationModelsParams,
+        ) -> BlockingPages<'_, Paginated<OrganizationModel>> {
+            BlockingPages::new(self.inner.list_pages(params), &self.runtime)
+        }
+    }
+}
+
 /// Blocking clients of [`crate::api::organizations`].
 pub mod organizations {
     #![allow(unused_imports)]
@@ -880,7 +931,10 @@ pub mod prompts {
     use crate::http::{CallOptions, HttpClient, encode_path_segment};
     use crate::models::enums::PromptType;
     use crate::models::prompts::{BasePrompt, ChatPromptMessage, CreatePromptRequest, Prompt};
-    use crate::pagination::{Pages, Paginated, impl_page_query, paginate_pages};
+    use crate::pagination::{
+        CursorPaginated, Pages, Paginated, impl_cursor_query, impl_page_query, paginate_cursor,
+        paginate_pages,
+    };
     use crate::prompt_cache::{CacheKey, Lookup, PromptCache};
     use chrono::{DateTime, Utc};
     use serde::{Deserialize, Serialize};
@@ -904,6 +958,8 @@ pub mod prompts {
         crate::blocking::blocking_methods! {
             /// Blocking [`list`](crate::api::prompts::PromptsClient::list).
             fn list(&self, params: &ListPromptsParams) -> Result<Paginated<PromptMeta>, LangfuseError>;
+            /// Blocking [`list_v3`](crate::api::prompts::PromptsClient::list_v3).
+            fn list_v3(&self, params: &ListPromptsV3Params) -> Result<CursorPaginated<PromptMetaV3>, LangfuseError>;
             /// Blocking [`create`](crate::api::prompts::PromptsClient::create).
             fn create(&self, req: &CreatePromptRequest) -> Result<Prompt, LangfuseError>;
             /// Blocking [`get`](crate::api::prompts::PromptsClient::get).
@@ -926,6 +982,14 @@ pub mod prompts {
             BlockingPages::new(self.inner.list_pages(params), &self.runtime)
         }
 
+        /// Blocking [`list_v3_pages`](crate::api::prompts::PromptsClient::list_v3_pages): an iterator over the pages.
+        pub fn list_v3_pages(
+            &self,
+            params: ListPromptsV3Params,
+        ) -> BlockingPages<'_, CursorPaginated<PromptMetaV3>> {
+            BlockingPages::new(self.inner.list_v3_pages(params), &self.runtime)
+        }
+
         /// See [`clear_cache`](crate::api::prompts::PromptsClient::clear_cache).
         pub fn clear_cache(&self) {
             self.inner.clear_cache()
@@ -941,8 +1005,9 @@ pub mod scim {
     use crate::error::LangfuseError;
     use crate::http::{HttpClient, encode_path_segment};
     use crate::models::scim::{
-        CreateScimUserRequest, ResourceTypesResponse, SchemasResponse, ScimUser,
-        ScimUsersListResponse, ServiceProviderConfig,
+        CreateScimUserRequest, ReplaceScimUserRequest, ResourceTypesResponse, SchemasResponse,
+        ScimGroup, ScimGroupRequest, ScimGroupsListResponse, ScimPatchRequest, ScimUser,
+        ScimUserSummary, ScimUsersListResponse, ServiceProviderConfig,
     };
     use serde::Serialize;
     use std::sync::Arc;
@@ -974,8 +1039,24 @@ pub mod scim {
             fn create_user(&self, req: &CreateScimUserRequest) -> Result<ScimUser, LangfuseError>;
             /// Blocking [`get_user`](crate::api::scim::ScimClient::get_user).
             fn get_user(&self, user_id: &str) -> Result<ScimUser, LangfuseError>;
+            /// Blocking [`replace_user`](crate::api::scim::ScimClient::replace_user).
+            fn replace_user(&self, user_id: &str, req: &ReplaceScimUserRequest) -> Result<ScimUserSummary, LangfuseError>;
+            /// Blocking [`patch_user`](crate::api::scim::ScimClient::patch_user).
+            fn patch_user(&self, user_id: &str, req: &ScimPatchRequest) -> Result<ScimUser, LangfuseError>;
             /// Blocking [`delete_user`](crate::api::scim::ScimClient::delete_user).
             fn delete_user(&self, user_id: &str) -> Result<(), LangfuseError>;
+            /// Blocking [`list_groups`](crate::api::scim::ScimClient::list_groups).
+            fn list_groups(&self, params: &ListScimGroupsParams) -> Result<ScimGroupsListResponse, LangfuseError>;
+            /// Blocking [`create_group`](crate::api::scim::ScimClient::create_group).
+            fn create_group(&self, req: &ScimGroupRequest) -> Result<ScimGroup, LangfuseError>;
+            /// Blocking [`get_group`](crate::api::scim::ScimClient::get_group).
+            fn get_group(&self, group_id: &str, params: &ScimGroupParams) -> Result<ScimGroup, LangfuseError>;
+            /// Blocking [`replace_group`](crate::api::scim::ScimClient::replace_group).
+            fn replace_group(&self, group_id: &str, req: &ScimGroupRequest, params: &ScimGroupParams) -> Result<ScimGroup, LangfuseError>;
+            /// Blocking [`patch_group`](crate::api::scim::ScimClient::patch_group).
+            fn patch_group(&self, group_id: &str, req: &ScimPatchRequest, params: &ScimGroupParams) -> Result<ScimGroup, LangfuseError>;
+            /// Blocking [`delete_group`](crate::api::scim::ScimClient::delete_group).
+            fn delete_group(&self, group_id: &str) -> Result<(), LangfuseError>;
         }
     }
 }
@@ -1193,8 +1274,8 @@ pub mod unstable_dashboard_widgets {
     use crate::error::LangfuseError;
     use crate::http::{HttpClient, encode_path_segment};
     use crate::models::unstable_dashboard_widgets::{
-        CreateDashboardWidgetRequest, DashboardWidget, DeleteDashboardWidgetResponse,
-        UpdateDashboardWidgetRequest,
+        CreateDashboardWidgetRequest, DashboardWidget, DashboardWidgetRead,
+        DeleteDashboardWidgetResponse, UpdateDashboardWidgetRequest,
     };
     use crate::pagination::{PageParams, Pages, Paginated, paginate_pages};
     use std::sync::Arc;
@@ -1216,11 +1297,11 @@ pub mod unstable_dashboard_widgets {
     impl UnstableDashboardWidgetsClient {
         crate::blocking::blocking_methods! {
             /// Blocking [`list`](crate::api::unstable_dashboard_widgets::UnstableDashboardWidgetsClient::list).
-            fn list(&self, params: &PageParams) -> Result<Paginated<DashboardWidget>, LangfuseError>;
+            fn list(&self, params: &PageParams) -> Result<Paginated<DashboardWidgetRead>, LangfuseError>;
             /// Blocking [`create`](crate::api::unstable_dashboard_widgets::UnstableDashboardWidgetsClient::create).
             fn create(&self, req: &CreateDashboardWidgetRequest) -> Result<DashboardWidget, LangfuseError>;
             /// Blocking [`get`](crate::api::unstable_dashboard_widgets::UnstableDashboardWidgetsClient::get).
-            fn get(&self, widget_id: &str) -> Result<DashboardWidget, LangfuseError>;
+            fn get(&self, widget_id: &str) -> Result<DashboardWidgetRead, LangfuseError>;
             /// Blocking [`update`](crate::api::unstable_dashboard_widgets::UnstableDashboardWidgetsClient::update).
             fn update(&self, widget_id: &str, req: &UpdateDashboardWidgetRequest) -> Result<DashboardWidget, LangfuseError>;
             /// Blocking [`delete`](crate::api::unstable_dashboard_widgets::UnstableDashboardWidgetsClient::delete).
@@ -1231,7 +1312,7 @@ pub mod unstable_dashboard_widgets {
         pub fn list_pages(
             &self,
             params: PageParams,
-        ) -> BlockingPages<'_, Paginated<DashboardWidget>> {
+        ) -> BlockingPages<'_, Paginated<DashboardWidgetRead>> {
             BlockingPages::new(self.inner.list_pages(params), &self.runtime)
         }
     }
@@ -1303,7 +1384,7 @@ pub mod unstable_topics {
     use crate::error::LangfuseError;
     use crate::http::{HttpClient, encode_path_segment};
     use crate::models::unstable_topics::{
-        TopicAssignmentList, TopicFacet, TopicList, TopicResultsOrderBy, TopicRule,
+        TopicAssignmentList, TopicFacet, TopicList, TopicMap, TopicMapKind, TopicResultsOrderBy,
         TopicSummaryList, TopicWithStatus, TopicsOrderBy,
     };
     use crate::pagination::{Pages, Paginated, impl_page_query, paginate_pages};
@@ -1326,6 +1407,10 @@ pub mod unstable_topics {
 
     impl UnstableTopicsClient {
         crate::blocking::blocking_methods! {
+            /// Blocking [`list_maps`](crate::api::unstable_topics::UnstableTopicsClient::list_maps).
+            fn list_maps(&self, params: &ListTopicMapsParams) -> Result<Paginated<TopicMap>, LangfuseError>;
+            /// Blocking [`get_map`](crate::api::unstable_topics::UnstableTopicsClient::get_map).
+            fn get_map(&self, map_id: &str) -> Result<TopicMap, LangfuseError>;
             /// Blocking [`list_facets`](crate::api::unstable_topics::UnstableTopicsClient::list_facets).
             fn list_facets(&self, params: &ListTopicFacetsParams) -> Result<Paginated<TopicFacet>, LangfuseError>;
             /// Blocking [`get_facet`](crate::api::unstable_topics::UnstableTopicsClient::get_facet).
@@ -1333,15 +1418,19 @@ pub mod unstable_topics {
             /// Blocking [`list`](crate::api::unstable_topics::UnstableTopicsClient::list).
             fn list(&self, params: &ListTopicsParams) -> Result<TopicList, LangfuseError>;
             /// Blocking [`get`](crate::api::unstable_topics::UnstableTopicsClient::get).
-            fn get(&self, topic_id: &str, params: &GetTopicParams) -> Result<TopicWithStatus, LangfuseError>;
-            /// Blocking [`list_rules`](crate::api::unstable_topics::UnstableTopicsClient::list_rules).
-            fn list_rules(&self, params: &ListTopicRulesParams) -> Result<Paginated<TopicRule>, LangfuseError>;
-            /// Blocking [`get_rule`](crate::api::unstable_topics::UnstableTopicsClient::get_rule).
-            fn get_rule(&self, rule_id: &str) -> Result<TopicRule, LangfuseError>;
+            fn get(&self, topic_stable_id: &str, params: &GetTopicParams) -> Result<TopicWithStatus, LangfuseError>;
             /// Blocking [`list_summaries`](crate::api::unstable_topics::UnstableTopicsClient::list_summaries).
             fn list_summaries(&self, params: &ListTopicSummariesParams) -> Result<TopicSummaryList, LangfuseError>;
             /// Blocking [`list_assignments`](crate::api::unstable_topics::UnstableTopicsClient::list_assignments).
             fn list_assignments(&self, params: &ListTopicAssignmentsParams) -> Result<TopicAssignmentList, LangfuseError>;
+        }
+
+        /// Blocking [`list_maps_pages`](crate::api::unstable_topics::UnstableTopicsClient::list_maps_pages): an iterator over the pages.
+        pub fn list_maps_pages(
+            &self,
+            params: ListTopicMapsParams,
+        ) -> BlockingPages<'_, Paginated<TopicMap>> {
+            BlockingPages::new(self.inner.list_maps_pages(params), &self.runtime)
         }
 
         /// Blocking [`list_facets_pages`](crate::api::unstable_topics::UnstableTopicsClient::list_facets_pages): an iterator over the pages.
@@ -1350,14 +1439,6 @@ pub mod unstable_topics {
             params: ListTopicFacetsParams,
         ) -> BlockingPages<'_, Paginated<TopicFacet>> {
             BlockingPages::new(self.inner.list_facets_pages(params), &self.runtime)
-        }
-
-        /// Blocking [`list_rules_pages`](crate::api::unstable_topics::UnstableTopicsClient::list_rules_pages): an iterator over the pages.
-        pub fn list_rules_pages(
-            &self,
-            params: ListTopicRulesParams,
-        ) -> BlockingPages<'_, Paginated<TopicRule>> {
-            BlockingPages::new(self.inner.list_rules_pages(params), &self.runtime)
         }
     }
 }
@@ -1417,6 +1498,8 @@ pub struct LangfuseClient {
     pub metrics: metrics::MetricsClient,
     /// Organization-level operations.
     pub organizations: organizations::OrganizationsClient,
+    /// Organization-level LLM model definitions.
+    pub organization_models: organization_models::OrganizationModelsClient,
     /// SCIM 2.0 user provisioning.
     pub scim: scim::ScimClient,
     /// *(unstable)* Organization billable units.
@@ -1536,6 +1619,10 @@ impl LangfuseClient {
             },
             organizations: organizations::OrganizationsClient {
                 inner: client.organizations.clone(),
+                runtime: std::sync::Arc::clone(&runtime),
+            },
+            organization_models: organization_models::OrganizationModelsClient {
+                inner: client.organization_models.clone(),
                 runtime: std::sync::Arc::clone(&runtime),
             },
             scim: scim::ScimClient {

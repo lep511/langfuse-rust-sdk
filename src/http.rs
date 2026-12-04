@@ -476,6 +476,40 @@ impl HttpClient {
         .await
     }
 
+    /// PUT with a JSON body and query parameters; deserializes the JSON response.
+    pub(crate) async fn put_with_query<T: DeserializeOwned, B: Serialize, Q: Serialize>(
+        &self,
+        path: &str,
+        body: &B,
+        query: &Q,
+    ) -> Result<T, LangfuseError> {
+        self.request(
+            Method::PUT,
+            path,
+            Some(body),
+            Some(query),
+            CallOptions::default(),
+        )
+        .await
+    }
+
+    /// PATCH with a JSON body and query parameters; deserializes the JSON response.
+    pub(crate) async fn patch_with_query<T: DeserializeOwned, B: Serialize, Q: Serialize>(
+        &self,
+        path: &str,
+        body: &B,
+        query: &Q,
+    ) -> Result<T, LangfuseError> {
+        self.request(
+            Method::PATCH,
+            path,
+            Some(body),
+            Some(query),
+            CallOptions::default(),
+        )
+        .await
+    }
+
     /// Send a PATCH request with a JSON body; the response body is ignored.
     pub async fn patch_no_content<B: Serialize>(
         &self,

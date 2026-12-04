@@ -1,7 +1,7 @@
 //! Dashboard widgets (unstable API, feature `unstable`).
 
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use super::unstable_common::DashboardWidgetFilter;
 
@@ -13,6 +13,7 @@ pub enum DashboardWidgetView {
     ScoresNumeric,
     ScoresBoolean,
     ScoresCategorical,
+    BillableUnits,
 }
 
 wire_enum!(
@@ -22,7 +23,38 @@ wire_enum!(
     ScoresNumeric,
     ScoresBoolean,
     ScoresCategorical,
+    BillableUnits,
     Traces,
+});
+
+wire_enum!(
+    /// Data view of a query of a multi-query widget definition.
+    WidgetQueryView, "kebab-case", {
+    Observations,
+    Traces,
+    Scores,
+    ScoresNumeric,
+    ScoresBoolean,
+    ScoresCategorical,
+    BillableUnits,
+});
+
+wire_enum!(DashboardMultiQueryFormulaFormat, "lowercase", {
+    Number,
+    Percent,
+});
+
+wire_enum!(DashboardMultiQuerySortDirection, "lowercase", {
+    Asc,
+    Desc,
+});
+
+wire_enum!(
+    /// Time buckets of a multi-query chart: chosen by the analytics query, or
+    /// the dashboard's time interval.
+    DashboardTimeBuckets, "lowercase", {
+    Auto,
+    Dashboard,
 });
 
 wire_enum!(DashboardWidgetChartType, "SCREAMING_SNAKE_CASE", {
@@ -119,12 +151,187 @@ pub struct DashboardWidget {
     pub updated_at: DateTime<Utc>,
     pub name: String,
     pub description: String,
+    /// Optimistic edit revision; classic widgets start at 0.
+    pub revision: Option<i64>,
+    /// Versioned definition (multi-query or markdown), when the widget has one.
+    pub definition: Option<DashboardWidgetDefinition>,
     pub view: DashboardWidgetViewWithLegacy,
     pub dimensions: Vec<DashboardWidgetDimension>,
     pub metrics: Vec<DashboardWidgetMetric>,
     pub filters: Vec<DashboardWidgetFilter>,
     pub chart_type: DashboardWidgetChartType,
     pub chart_config: DashboardWidgetChartConfig,
+}
+
+/// A widget read by `GET /api/public/unstable/dashboard-widgets[/{widgetId}]`
+/// (spec `unstableDashboardWidgetRead`), told apart by its `invalid` flag.
+#[derive(Debug, Clone)]
+#[allow(clippy::large_enum_variant)]
+pub enum DashboardWidgetRead {
+    Valid(DashboardWidget),
+    /// A widget this server cannot interpret (`"invalid": true`).
+    Invalid(InvalidDashboardWidget),
+}
+
+impl<'de> Deserialize<'de> for DashboardWidgetRead {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let invalid = value.get("invalid") == Some(&serde_json::Value::Bool(true));
+        let read = if invalid {
+            serde_json::from_value(value).map(Self::Invalid)
+        } else {
+            serde_json::from_value(value).map(Self::Valid)
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+impl DashboardWidgetRead {
+    /// The widget, unless the server could not interpret it.
+    pub fn valid(&self) -> Option<&DashboardWidget> {
+        match self {
+            Self::Valid(widget) => Some(widget),
+            Self::Invalid(_) => None,
+        }
+    }
+
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Valid(widget) => &widget.id,
+            Self::Invalid(widget) => &widget.id,
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Valid(widget) => &widget.name,
+            Self::Invalid(widget) => &widget.name,
+        }
+    }
+}
+
+/// A stored widget this server cannot interpret: the original JSON fields are
+/// returned as stored (spec `unstableInvalidDashboardWidget`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InvalidDashboardWidget {
+    pub id: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub name: String,
+    pub description: String,
+    pub revision: Option<i64>,
+    pub view: String,
+    pub chart_type: String,
+    #[serde(default)]
+    pub definition: serde_json::Value,
+    #[serde(default)]
+    pub dimensions: serde_json::Value,
+    #[serde(default)]
+    pub metrics: serde_json::Value,
+    #[serde(default)]
+    pub filters: serde_json::Value,
+    #[serde(default)]
+    pub chart_config: serde_json::Value,
+}
+
+/// Versioned widget definition (spec `unstableWidgetDefinition`, discriminated by `kind`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "kind")]
+pub enum DashboardWidgetDefinition {
+    #[serde(rename = "multiQuery", rename_all = "camelCase")]
+    MultiQuery {
+        /// Always 1 today.
+        schema_version: i64,
+        config: DashboardMultiQueryConfig,
+    },
+    #[serde(rename = "markdown", rename_all = "camelCase")]
+    Markdown {
+        schema_version: i64,
+        config: DashboardMarkdownConfig,
+    },
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardMarkdownConfig {
+    pub title: String,
+    /// At most 100,000 characters.
+    pub content: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardMultiQueryConfig {
+    pub title: String,
+    pub description: String,
+    /// One to five independent source queries.
+    pub queries: Vec<DashboardMultiQuerySource>,
+    pub display: DashboardMultiQueryDisplay,
+    /// Up to five calculations over the metrics of the chart.
+    pub formulas: Option<Vec<DashboardMultiQueryFormula>>,
+}
+
+/// A source query of a multi-query widget (spec `unstableDashboardMultiQueryTabSource`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardMultiQuerySource {
+    pub id: String,
+    pub label: String,
+    pub view: WidgetQueryView,
+    pub metrics: Vec<DashboardMultiQueryMetric>,
+    pub dimensions: Vec<DashboardWidgetDimension>,
+    pub filters: Vec<DashboardWidgetFilter>,
+    pub order_by: Option<Vec<DashboardMultiQueryOrder>>,
+    /// Kept for formulas without plotting its metrics.
+    pub hidden: Option<bool>,
+}
+
+/// A metric of a source query (spec `unstableDashboardMultiQueryTabMetric`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardMultiQueryMetric {
+    /// At most 64 characters: a letter, then letters, digits and underscores.
+    pub id: String,
+    pub label: Option<String>,
+    pub measure: String,
+    pub aggregation: DashboardWidgetMetricAggregation,
+    pub hidden: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardMultiQueryOrder {
+    pub field: String,
+    pub direction: DashboardMultiQuerySortDirection,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardMultiQueryFormula {
+    pub id: String,
+    /// Empty to display the expression with the current series names.
+    pub label: String,
+    /// Arithmetic on `queryId.metricId` references, numeric literals and parentheses.
+    pub expression: String,
+    pub format: DashboardMultiQueryFormulaFormat,
+    pub hidden: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardMultiQueryDisplay {
+    pub chart_type: DashboardWidgetChartType,
+    pub default_sort: Option<DashboardWidgetDefaultSort>,
+    pub show_value_labels: Option<bool>,
+    /// Between 1 and 1000.
+    pub row_limit: Option<i64>,
+    /// Between 1 and 100.
+    pub bins: Option<i64>,
+    pub legend: Option<bool>,
+    /// Hide table rows with a missing breakdown value.
+    pub hide_unattributed_rows: Option<bool>,
+    pub time_buckets: Option<DashboardTimeBuckets>,
 }
 
 /// Body of `POST /api/public/unstable/dashboard-widgets`.

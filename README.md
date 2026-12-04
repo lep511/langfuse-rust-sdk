@@ -4,7 +4,7 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 
 ## Features
 
-- Covers all 121 operations of the Langfuse public API (`openapi.yml`); the 22 unstable ones are behind the `unstable` feature
+- Covers all 134 operations of the Langfuse public API (`openapi.yml`); the 22 unstable ones are behind the `unstable` feature
 - Async API built on `reqwest` + `tokio`, plus a blocking client for programs without a runtime (feature `blocking`)
 - Typed models with `serde`, including tagged unions (`ScoreV3` on `dataType`, `Prompt` on `type`, `Evaluator` on `type`, ...)
 - Response enums tolerate new server values (`Unknown` variant)
@@ -36,7 +36,7 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 | `observations` | List (cursor) |
 | `datasets` | Create, list (page), get by name |
 | `dataset_items` | Create, list (page), get, delete |
-| `prompts` | Create, list (page), get, get through the cache, delete (all versions or by label/version) |
+| `prompts` | Create, list (page, and cursor with `list_v3`), get, get through the cache, delete (all versions or by label/version) |
 | `prompt_versions` | Update labels |
 | `models` | Create, list (page), get, upsert, delete |
 | `skills` | Create version, list (page), get, update tags, set labels, delete version, get file contents |
@@ -54,12 +54,13 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 | `llm_connections` | List, upsert, delete (project and organization level) |
 | `metrics` | Query (typed `MetricsQuery`) |
 | `organizations` | Memberships (organization and project), projects, API keys |
-| `scim` | Service provider config, resource types, schemas, users (list, create, get, delete) |
+| `organization_models` | Organization-level model definitions: list (page), upsert, get, delete |
+| `scim` | Service provider config, resource types, schemas, users (list, create, get, replace, patch, delete), groups (list, create, get, replace, patch, delete) |
 | `unstable_dashboard_widgets` | List, create, get, update, delete (feature `unstable`) |
 | `unstable_dashboards` | Dashboards and placements (feature `unstable`) |
-| `unstable_topics` | Facets, topics, rules, summaries, assignments (feature `unstable`) |
+| `unstable_topics` | Topic maps, facets, topics, summaries, assignments (feature `unstable`) |
 
-Organization-level endpoints (`organizations`, `scim`, `blob_storage_integrations`, project API keys, organization LLM connections) need an organization-scoped API key.
+Organization-level endpoints (`organizations`, `organization_models`, `scim`, `blob_storage_integrations`, project API keys, organization LLM connections) need an organization-scoped API key.
 
 The clients follow `api/openapi.yml`, a copy of the spec served by Langfuse Cloud. [`API-UPDATE-CHECK.md`](API-UPDATE-CHECK.md) explains how to check whether it is out of date (`python3 scripts/update_openapi.py --dry-run`) and how to implement what changed.
 
@@ -74,7 +75,7 @@ langfuse-rust-sdk = { version = "x.xx", features = ["unstable"] }
 
 | Feature | Adds |
 |---|---|
-| `unstable` | The 21 `/api/public/unstable/*` operations |
+| `unstable` | The 22 `/api/public/unstable/*` operations |
 | `otel` | Tracing on OpenTelemetry (`otel` module), `run_experiment` |
 | `macros` | `#[observe]` (enables `otel`) |
 | `tracing-layer` | `otel::tracing_layer`, the bridge from the `tracing` crate (enables `otel`) |

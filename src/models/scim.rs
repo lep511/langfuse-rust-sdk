@@ -1,4 +1,5 @@
-//! SCIM 2.0 types. Field names follow SCIM, including the capitalized `Resources`.
+//! SCIM 2.0 types. Field names follow SCIM, including the capitalized `Resources`
+//! and `Operations`.
 
 use serde::{Deserialize, Serialize};
 
@@ -165,4 +166,159 @@ pub struct CreateScimUserRequest {
     /// Deprecated and ignored by the server; accepted for identity-provider compatibility.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub password: Option<String>,
+}
+
+/// Response of `PUT /api/public/scim/Users/{userId}` (spec `ScimUserSummary`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScimUserSummary {
+    pub schemas: Vec<String>,
+    pub id: String,
+    pub user_name: String,
+    pub meta: UserMeta,
+}
+
+/// Body of `PUT /api/public/scim/Users/{userId}`: the user's organization
+/// membership and role.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplaceScimUserRequest {
+    /// Must include [`SCIM_USER_SCHEMA`].
+    pub schemas: Vec<String>,
+    /// Whether the user should be a member of the organization.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub active: Option<bool>,
+    /// Organization role; only the first entry is used. One of `OWNER`, `ADMIN`,
+    /// `MEMBER`, `VIEWER`, `NONE`, `AI_GATEWAY`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roles: Option<Vec<String>>,
+}
+
+impl ReplaceScimUserRequest {
+    /// A request with `schemas` set to [`SCIM_USER_SCHEMA`].
+    pub fn new() -> Self {
+        Self {
+            schemas: vec![SCIM_USER_SCHEMA.to_string()],
+            active: None,
+            roles: None,
+        }
+    }
+}
+
+impl Default for ReplaceScimUserRequest {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Schema URN of a SCIM user resource.
+pub const SCIM_USER_SCHEMA: &str = "urn:ietf:params:scim:schemas:core:2.0:User";
+/// Schema URN of a SCIM group resource.
+pub const SCIM_GROUP_SCHEMA: &str = "urn:ietf:params:scim:schemas:core:2.0:Group";
+/// Schema URN of a SCIM PATCH request.
+pub const SCIM_PATCH_OP_SCHEMA: &str = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
+
+/// Body of the SCIM PATCH endpoints (spec `ScimPatchRequest`).
+#[derive(Debug, Clone, Serialize)]
+pub struct ScimPatchRequest {
+    pub schemas: Vec<String>,
+    #[serde(rename = "Operations")]
+    pub operations: Vec<ScimPatchOperation>,
+}
+
+impl ScimPatchRequest {
+    /// A request with `schemas` set to [`SCIM_PATCH_OP_SCHEMA`].
+    pub fn new(operations: Vec<ScimPatchOperation>) -> Self {
+        Self {
+            schemas: vec![SCIM_PATCH_OP_SCHEMA.to_string()],
+            operations,
+        }
+    }
+}
+
+/// One operation of a [`ScimPatchRequest`] (spec `ScimPatchOperation`).
+#[derive(Debug, Clone, Serialize)]
+pub struct ScimPatchOperation {
+    /// `add`, `remove` or `replace`.
+    pub op: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<serde_json::Value>,
+}
+
+/// Body of `POST /api/public/scim/Groups` and `PUT /api/public/scim/Groups/{groupId}`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScimGroupRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub schemas: Option<Vec<String>>,
+    pub display_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub external_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub members: Option<Vec<ScimGroupMemberReference>>,
+}
+
+impl ScimGroupRequest {
+    /// A request with `schemas` set to [`SCIM_GROUP_SCHEMA`].
+    pub fn new(display_name: impl Into<String>) -> Self {
+        Self {
+            schemas: Some(vec![SCIM_GROUP_SCHEMA.to_string()]),
+            display_name: display_name.into(),
+            external_id: None,
+            members: None,
+        }
+    }
+}
+
+/// A group member to set, by SCIM user ID.
+#[derive(Debug, Clone, Serialize)]
+pub struct ScimGroupMemberReference {
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScimGroup {
+    pub schemas: Vec<String>,
+    pub id: String,
+    pub display_name: String,
+    pub external_id: Option<String>,
+    /// `None` when the request passed `excludedAttributes=members`.
+    pub members: Option<Vec<ScimGroupMember>>,
+    pub meta: GroupMeta,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ScimGroupMember {
+    /// SCIM user ID.
+    pub value: String,
+    pub display: Option<String>,
+    /// URL of the user resource.
+    #[serde(rename = "$ref")]
+    pub r#ref: String,
+    pub r#type: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupMeta {
+    pub resource_type: String,
+    /// Timestamp string as returned by the server.
+    pub created: String,
+    pub last_modified: String,
+    pub location: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScimGroupsListResponse {
+    pub schemas: Vec<String>,
+    pub total_results: i64,
+    /// 1-based index of the first result.
+    pub start_index: i64,
+    pub items_per_page: i64,
+    #[serde(rename = "Resources")]
+    pub resources: Vec<ScimGroup>,
 }

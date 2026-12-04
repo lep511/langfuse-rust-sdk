@@ -58,3 +58,226 @@ Changed (8)
   ~ unstableDashboardWidgetFilter: description changed
 
 Operations: 120 -> 121 (21 -> 22 unstable), schemas: 331 -> 334
+
+==============================================================================
+2026-12-04 21:02:28 +0000
+Source: https://cloud.langfuse.com/generated/api/openapi.yml
+Target: api/openapi.yml
+==============================================================================
+
+New operations (16)
+  + GET /api/public/organizations/models (organizationModels_list)
+  + PUT /api/public/organizations/models (organizationModels_upsert)
+  + GET /api/public/organizations/models/{id} (organizationModels_get)
+  + DELETE /api/public/organizations/models/{id} (organizationModels_delete)
+  + GET /api/public/v3/prompts (prompts_listV3)
+  + GET /api/public/scim/Groups (scim_listGroups)
+  + POST /api/public/scim/Groups (scim_createGroup)
+  + GET /api/public/scim/Groups/{groupId} (scim_getGroup)
+  + PUT /api/public/scim/Groups/{groupId} (scim_replaceGroup)
+  + PATCH /api/public/scim/Groups/{groupId} (scim_patchGroup)
+  + DELETE /api/public/scim/Groups/{groupId} (scim_deleteGroup)
+  + GET /api/public/unstable/topic-maps (unstable_topics_listMaps)
+  + GET /api/public/unstable/topic-maps/{mapId} (unstable_topics_getMap)
+  + GET /api/public/unstable/topics/{topicStableId} (unstable_topics_get)
+  + PUT /api/public/scim/Users/{userId} (scim_replaceUser)
+  + PATCH /api/public/scim/Users/{userId} (scim_patchUser)
+
+New parameters (26)
+  + GET /api/public/unstable/topic-facets: query parameter `name` (string, nullable, optional)
+  + GET /api/public/unstable/topic-facets: query parameter `active` (boolean, nullable, optional)
+  + GET /api/public/unstable/topics: query parameter `mapId` (string, nullable, optional)
+  + GET /api/public/unstable/topics: query parameter `mapName` (string, nullable, optional)
+  + GET /api/public/unstable/topics: query parameter `mapKind` (unstableTopicMapKind, nullable, optional)
+  + GET /api/public/unstable/topics: query parameter `facetId` (string, nullable, optional)
+  + GET /api/public/unstable/topics: query parameter `facetName` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `mapId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `mapName` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `mapKind` (unstableTopicMapKind, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `facetId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `facetName` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `topicStableId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `topicName` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `traceId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `state` (string, nullable, optional)
+  + GET /api/public/unstable/topic-summaries: query parameter `assignmentStatus` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `mapId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `mapName` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `mapKind` (unstableTopicMapKind, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `facetId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `facetName` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `topicStableId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `topicName` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `traceId` (string, nullable, optional)
+  + GET /api/public/unstable/topic-assignments: query parameter `status` (string, nullable, optional)
+
+New schemas (54)
+  + ModelScope: enum PROJECT, ORGANIZATION, LANGFUSE
+  + DecisionModelEntry: oneOf of String, Object, Array, DoubleNumber, Boolean
+  + DecisionModelChoiceCriterion: object with 2 properties
+  + DecisionModelScoreCriterion: object with 1 property
+  + DecisionModelBooleanCriteria: object with 2 properties
+  + DecisionModelBooleanCriterion: object with 1 property
+  + DecisionModelChoiceQuestion: object with 4 properties
+  + DecisionModelScoreQuestion: object with 4 properties
+  + DecisionModelBooleanQuestion: object with 4 properties
+  + DecisionModelQuestion: oneOf of DecisionModelChoiceQuestion, DecisionModelScoreQuestion, DecisionModelBooleanQuestion
+  + DecisionModelEvaluatorVersion: allOf of EvaluatorVersionBase
+  + DecisionModelEvaluator: allOf of EvaluatorBase
+  + CreateDecisionModelEvaluatorRequest: object with 6 properties
+  + UpdateDecisionModelEvaluatorRequest: object with 6 properties
+  + OrganizationModelScopeFilter: enum ORGANIZATION, LANGFUSE, ALL
+  + OrganizationModel: object with 7 properties
+  + PaginatedOrganizationModels: object with 2 properties
+  + UpsertOrganizationModelRequest: object with 3 properties
+  + DeleteOrganizationModelResponse: object with 1 property
+  + PromptMetaListV3Meta: allOf of utilsCursorMetaResponse
+  + PromptMetaListV3Response: object with 2 properties
+  + PromptMetaV3: object with 7 properties
+  + ScimUserSummary: object with 4 properties
+  + ScimPatchRequest: object with 2 properties
+  + ScimPatchOperation: object with 3 properties
+  + ScimGroupRequest: object with 4 properties
+  + ScimGroupMemberReference: object with 1 property
+  + ScimGroup: object with 6 properties
+  + ScimGroupMember: object with 4 properties
+  + GroupMeta: object with 4 properties
+  + ScimGroupsListResponse: object with 5 properties
+  + unstableWidgetDefinition: oneOf of unstableMultiQueryWidget, unstableMarkdownWidget
+  + unstableDashboardWidgetRead: oneOf of unstableDashboardWidget, unstableInvalidDashboardWidget
+  + unstableDashboardWidgetMetadata: object with 6 properties
+  + unstableInvalidDashboardWidget: allOf of unstableDashboardWidgetMetadata
+  + unstableWidgetSchemaVersion: enum 1
+  + unstableWidgetQueryView: enum observations, traces, scores, scores-numeric, scores-boolean, scores-categorical, billable-units
+  + unstableMarkdownWidget: object with 3 properties
+  + unstableMultiQueryWidget: object with 3 properties
+  + unstableDashboardMarkdownConfig: object with 2 properties
+  + unstableDashboardMultiQueryConfig: object with 5 properties
+  + unstableDashboardMultiQueryFormula: object with 5 properties
+  + unstableDashboardMultiQueryFormulaFormat: enum number, percent
+  + unstableDashboardMultiQueryTabSource: object with 8 properties
+  + unstableDashboardMultiQueryTabMetric: allOf of unstableDashboardMultiQueryMetric
+  + unstableDashboardMultiQueryMetric: object with 4 properties
+  + unstableDashboardMultiQueryOrder: object with 2 properties
+  + unstableDashboardMultiQuerySortDirection: enum asc, desc
+  + unstableDashboardMultiQueryDisplay: object with 8 properties
+  + unstableDashboardTimeBuckets: enum auto, dashboard
+  + unstableTopicMapKind: enum live, snapshot
+  + unstableTopicMapFacet: object with 7 properties
+  + unstableTopicMap: object with 13 properties
+  + unstableTopicMapList: object with 2 properties
+
+New properties (23)
+  + Model.scope: ModelScope, required
+  + unstableDashboardWidget.definition: unstableWidgetDefinition, nullable
+  + unstableDashboardWidget.invalid: boolean, nullable
+  + unstableTopicSummary.createdAt: string (date-time), required
+  + unstableTopicAssignmentTopic.stableId: string, required
+  + unstableTopicAssignment.mapId: string, required
+  + unstableTopicAssignment.mapKind: unstableTopicMapKind, required
+  + unstableTopicAssignment.mapName: string, required
+  + unstableTopicAssignment.clusteringRunId: string, nullable
+  + unstableTopicAssignment.createdAt: string (date-time), required
+  + unstableTopicFacet.liveMapIds: array of string, required
+  + unstableTopic.stableId: string, required
+  + unstableTopic.mapId: string, required
+  + unstableTopic.mapKind: unstableTopicMapKind, required
+  + unstableTopic.mapName: string, required
+  + unstableTopic.clusteringRunId: string, required
+  + unstableTopicStatusCounts.emptyInput: integer, required
+  + unstableTopicStatusCounts.inputTooLarge: integer, required
+  + unstableTopicFacetCounts.mapId: string, required
+  + unstableTopicFacetCounts.mapKind: unstableTopicMapKind, required
+  + unstableTopicFacetCounts.mapName: string, required
+  + unstableTopicFacetCounts.clusteringRunId: string, nullable
+  + unstableTopicFacetCounts.window: unstableTopicWindow, required
+
+New enum values (4)
+  + EvaluatorType: decision_model
+  + unstableDashboardWidgetView: billable-units
+  + unstableDashboardWidgetViewWithLegacy: billable-units
+  + unstableTopicSummaryState: empty_input, input_too_large
+
+New union variants (4)
+  + EvaluatorVersion: DecisionModelEvaluatorVersion
+  + Evaluator: DecisionModelEvaluator
+  + CreateEvaluatorRequest: CreateDecisionModelEvaluatorRequest
+  + UpdateEvaluatorRequest: UpdateDecisionModelEvaluatorRequest
+
+Other additions (1)
+  + unstableDashboardWidget: allOf member unstableDashboardWidgetMetadata
+
+Removed (23)
+  - operation GET /api/public/unstable/topics/{topicId} (unstable_topics_get)
+  - operation GET /api/public/unstable/topic-rules (unstable_topics_listRules)
+  - operation GET /api/public/unstable/topic-rules/{ruleId} (unstable_topics_getRule)
+  - schema unstableTopicRule
+  - schema unstableTopicRuleList
+  - schema unstableTopicFacetPublishedRun
+  - property unstableDashboardWidget.id
+  - property unstableDashboardWidget.createdAt
+  - property unstableDashboardWidget.updatedAt
+  - property unstableDashboardWidget.name
+  - property unstableDashboardWidget.description
+  - property unstableTopicSummary.processedAt
+  - property unstableTopicAssignmentTopic.id
+  - property unstableTopicAssignment.ruleId
+  - property unstableTopicAssignment.runId
+  - property unstableTopicAssignment.assignedAt
+  - property unstableTopicFacet.ruleIds
+  - property unstableTopicFacet.publishedRun
+  - property unstableTopic.id
+  - property unstableTopic.ruleId
+  - property unstableTopic.runId
+  - property unstableTopicFacetCounts.ruleId
+  - property unstableTopicFacetCounts.publishedRunId
+
+Changed (46)
+  ~ info: version "" -> "4"
+  ~ GET /api/public/v2/prompts: deprecated (unset) -> true
+  ~ GET /api/public/unstable/dashboard-widgets/{widgetId} response 200: $ref "#/components/schemas/unstableDashboardWidget" -> "#/components/schemas/unstableDashboardWidgetRead"
+  ~ Model.isLangfuseManaged: deprecated (unset) -> true
+  ~ unstableDashboardWidgetList.data[]: $ref "#/components/schemas/unstableDashboardWidget" -> "#/components/schemas/unstableDashboardWidgetRead"
+  ~ unstableTopicList.window: nullable (unset) -> true
+  ~ unstableTopicList: no longer required: window
+  ~ servers (unset) -> [{"url": "/", "description": "The Langfuse instance that serves thi...
+  ~ info: title changed
+  ~ POST /api/public/v2/evaluators: description changed
+  ~ PATCH /api/public/v2/evaluators/{evaluatorId}: description changed
+  ~ GET /api/public/v2/metrics: description changed
+  ~ GET /api/public/v2/metrics query parameter `query`: description changed
+  ~ PUT /api/public/models/{id}: description changed
+  ~ DELETE /api/public/models/{id}: description changed
+  ~ GET /api/public/v2/observations query parameter `filter`: description changed
+  ~ PATCH /api/public/v2/prompts/{name}/versions/{version} request body.newLabels: description changed
+  ~ GET /api/public/v2/prompts: description changed
+  ~ GET /api/public/v2/prompts query parameter `limit`: description changed
+  ~ POST /api/public/unstable/dashboard-widgets: description changed
+  ~ GET /api/public/unstable/topic-facets: description changed
+  ~ GET /api/public/unstable/topic-facets/{facetId}: description changed
+  ~ GET /api/public/unstable/topics: description changed
+  ~ GET /api/public/unstable/topics query parameter `fromTimestamp`: description changed
+  ~ GET /api/public/unstable/topics query parameter `toTimestamp`: description changed
+  ~ GET /api/public/unstable/topic-summaries: description changed
+  ~ GET /api/public/unstable/topic-summaries query parameter `fromTimestamp`: description changed
+  ~ GET /api/public/unstable/topic-summaries query parameter `toTimestamp`: description changed
+  ~ GET /api/public/unstable/topic-assignments: description changed
+  ~ GET /api/public/unstable/topic-assignments query parameter `fromTimestamp`: description changed
+  ~ GET /api/public/unstable/topic-assignments query parameter `toTimestamp`: description changed
+  ~ Model.isLangfuseManaged: description added
+  ~ EvaluatorType: description changed
+  ~ LlmConnection.config: description changed
+  ~ UpsertLlmConnectionRequest.config: description changed
+  ~ CreateChatPromptRequest.labels: description changed
+  ~ CreateChatPromptRequest.tags: description changed
+  ~ CreateTextPromptRequest.labels: description changed
+  ~ CreateTextPromptRequest.tags: description changed
+  ~ unstableTopicSummaryList.window: description added
+  ~ unstableTopicAssignmentTopic.versionId: description added
+  ~ unstableTopicAssignmentList.window: description added
+  ~ unstableTopicFacet.active: description changed
+  ~ unstableTopic.traceCount: description changed
+  ~ unstableTopicStatusCounts: description changed
+  ~ unstableTopicList.window: description added
+
+Operations: 121 -> 134 (22 unstable), schemas: 334 -> 385

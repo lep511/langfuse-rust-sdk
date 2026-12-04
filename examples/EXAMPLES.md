@@ -1356,8 +1356,8 @@ Done! Dashboard lifecycle complete.
 
 ### `unstable_topics`
 
-Explores the Topics API: lists facets, gets a facet, lists and gets topics,
-lists rules and gets a rule, lists summaries and assignments. Topics must be
+Explores the Topics API: lists facets, gets a facet, lists and gets topic
+maps, lists and gets topics, lists summaries and assignments. Topics must be
 enabled on the project; when it is not, the example prints a message and
 exits cleanly.
 
@@ -1368,8 +1368,8 @@ cargo run --example unstable_topics --features unstable
 - **Source:** [`examples/unstable/topics.rs`](https://github.com/lep511/langfuse-rust-sdk/blob/main/examples/unstable/topics.rs)
 - **Data:** read-only.
 - **Needs:** the `unstable` feature. Topics must be enabled on the project.
-- **Calls:** `unstable_topics.list_facets` / `get_facet` / `list` / `get` /
-  `list_rules` / `get_rule` / `list_summaries` / `list_assignments` (all under
+- **Calls:** `unstable_topics.list_facets` / `get_facet` / `list_maps` /
+  `get_map` / `list` / `get` / `list_summaries` / `list_assignments` (all under
   `/api/public/unstable/topic-*` and `/api/public/unstable/topics`).
 
 When Topics is not enabled:

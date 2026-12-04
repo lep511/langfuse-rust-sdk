@@ -4,6 +4,59 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [Unreleased]
+
+`api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-04.
+
+### Added
+
+- `organization_models` client: organization-level model definitions
+  (`GET`/`PUT /api/public/organizations/models`,
+  `GET`/`DELETE /api/public/organizations/models/{id}`), with `list_pages`.
+- `prompts.list_v3` and `prompts.list_v3_pages`: cursor-paginated prompt list
+  with the latest and production version of each prompt
+  (`GET /api/public/v3/prompts`). The API deprecates `GET /api/public/v2/prompts`
+  (`prompts.list`).
+- SCIM groups: `scim.list_groups`, `create_group`, `get_group`,
+  `replace_group`, `patch_group`, `delete_group`; SCIM users:
+  `scim.replace_user` and `scim.patch_user`, with `ScimPatchRequest`.
+- Decision-model evaluators: the `DecisionModel` variant of
+  `EvaluatorDefinition`, `CreateEvaluatorRequest` and `UpdateEvaluatorRequest`,
+  with `DecisionModelQuestion` and its criteria.
+- `Model.scope` (`ModelScope`: `PROJECT`, `ORGANIZATION`, `LANGFUSE`);
+  `is_langfuse_managed` is deprecated by the API.
+- **Unstable**: topic maps (`unstable_topics.list_maps`, `list_maps_pages`,
+  `get_map`); map, facet, topic and trace parameters on the topic list,
+  summary and assignment queries; `name` and `active` on `list_facets`; the
+  `empty_input` and `input_too_large` summary states.
+- **Unstable**: dashboard widgets carry their versioned `definition`
+  (multi-query or markdown) and `revision`; the `billable-units` view.
+
+### Changed
+
+- **Breaking**: `EvaluatorDefinition`, `CreateEvaluatorRequest` and
+  `UpdateEvaluatorRequest` have a new variant, so exhaustive `match`es need an
+  arm for `DecisionModel`.
+- **Breaking (unstable)**: `unstable_dashboard_widgets.list` and `get` return
+  `DashboardWidgetRead`, either a `DashboardWidget` or an
+  `InvalidDashboardWidget` the server cannot interpret (use `.valid()`).
+- **Breaking (unstable)**: topics follow the topic-map model. `Topic.id` and
+  `TopicAssignmentTopic.id` are now `stable_id`; `rule_id`, `run_id`,
+  `published_run`, `rule_ids`, `processed_at` and `assigned_at` are replaced by
+  `map_id`, `map_kind`, `map_name`, `clustering_run_id`, `live_map_ids` and
+  `created_at`; `TopicList.window` is an `Option`. The new fields of the query
+  structs require `..Default::default()` in struct literals.
+- Dependencies: `reqwest` 0.13 (the TLS feature is now `rustls`, which uses
+  aws-lc-rs and the platform certificate verifier), `rand` 0.10, `base64` 0.23;
+  `integration-tests` uses rig 0.47.
+- Operation count: 134 operations (22 unstable), up from 121 (22 unstable).
+
+### Removed
+
+- **Breaking (unstable)**: `unstable_topics.list_rules`, `list_rules_pages`,
+  `get_rule`, `TopicRule`, `TopicFacetPublishedRun` and `ListTopicRulesParams`:
+  the API removed the topic-rules endpoints.
+
 ## [0.11.4] - 2026-11-24
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-11-24.

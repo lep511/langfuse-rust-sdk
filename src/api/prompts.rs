@@ -27,7 +27,10 @@ use crate::error::LangfuseError;
 use crate::http::{CallOptions, HttpClient, encode_path_segment};
 use crate::models::enums::PromptType;
 use crate::models::prompts::{BasePrompt, ChatPromptMessage, CreatePromptRequest, Prompt};
-use crate::pagination::{Pages, Paginated, impl_page_query, paginate_pages};
+use crate::pagination::{
+    CursorPaginated, Pages, Paginated, impl_cursor_query, impl_page_query, paginate_cursor,
+    paginate_pages,
+};
 use crate::prompt_cache::{CacheKey, Lookup, PromptCache};
 
 /// Fetch timeout of [`PromptsClient::get_cached`] when neither the call, a
@@ -200,6 +203,56 @@ pub struct PromptMeta {
     pub last_config: serde_json::Value,
 }
 
+/// Query of [`PromptsClient::list_v3`] (`GET /api/public/v3/prompts`).
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListPromptsV3Params {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    /// Only prompts that have this version number.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
+    /// `meta.cursor` of the previous page; omit for the first page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Between 1 and 100, server default 10.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// ISO 8601: prompt versions created or updated on or after this time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_updated_at: Option<String>,
+    /// ISO 8601: prompt versions created or updated before this time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to_updated_at: Option<String>,
+    /// JSON-encoded array of filter conditions, combined with AND. When set, it
+    /// takes precedence over `name`, `version`, `label`, `tag`, `from_updated_at`
+    /// and `to_updated_at`. It selects prompts with at least one matching version;
+    /// the returned fields always describe the latest and production versions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filter: Option<String>,
+}
+
+impl_cursor_query!(ListPromptsV3Params);
+
+/// A prompt in [`PromptsClient::list_v3`] (spec `PromptMetaV3`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PromptMetaV3 {
+    pub name: String,
+    pub r#type: PromptType,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub latest_version: i64,
+    pub latest_version_created_at: DateTime<Utc>,
+    /// `None` when no version carries the `production` label.
+    pub production_version: Option<i64>,
+    pub production_version_created_at: Option<DateTime<Utc>>,
+}
+
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GetPromptParams {
@@ -224,6 +277,8 @@ pub struct DeletePromptParams {
 }
 
 impl PromptsClient {
+    /// `GET /api/public/v2/prompts`, deprecated by the API in favour of
+    /// [`list_v3`](Self::list_v3).
     pub async fn list(
         &self,
         params: &ListPromptsParams,
@@ -239,6 +294,29 @@ impl PromptsClient {
         paginate_pages(
             params,
             move |params| async move { self.list(&params).await },
+        )
+    }
+
+    /// `GET /api/public/v3/prompts`: cursor-paginated, with the latest and
+    /// production version of each prompt.
+    pub async fn list_v3(
+        &self,
+        params: &ListPromptsV3Params,
+    ) -> Result<CursorPaginated<PromptMetaV3>, LangfuseError> {
+        self.http
+            .get_with_query("/api/public/v3/prompts", params)
+            .await
+    }
+
+    /// Lazily stream every page of [`list_v3`](Self::list_v3), following `meta.cursor`;
+    /// see [`pagination`](crate::pagination).
+    pub fn list_v3_pages(
+        &self,
+        params: ListPromptsV3Params,
+    ) -> Pages<'_, CursorPaginated<PromptMetaV3>> {
+        paginate_cursor(
+            params,
+            move |params| async move { self.list_v3(&params).await },
         )
     }
 

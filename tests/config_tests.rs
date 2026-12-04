@@ -168,6 +168,7 @@ fn client_with_custom_config() {
     let _ = &client.llm_connections;
     let _ = &client.metrics;
     let _ = &client.organizations;
+    let _ = &client.organization_models;
     let _ = &client.scim;
 }
 

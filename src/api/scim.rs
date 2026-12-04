@@ -1,4 +1,4 @@
-//! SCIM 2.0 user provisioning.
+//! SCIM 2.0 user and group provisioning.
 
 use std::sync::Arc;
 
@@ -7,13 +7,14 @@ use serde::Serialize;
 use crate::error::LangfuseError;
 use crate::http::{HttpClient, encode_path_segment};
 use crate::models::scim::{
-    CreateScimUserRequest, ResourceTypesResponse, SchemasResponse, ScimUser, ScimUsersListResponse,
-    ServiceProviderConfig,
+    CreateScimUserRequest, ReplaceScimUserRequest, ResourceTypesResponse, SchemasResponse,
+    ScimGroup, ScimGroupRequest, ScimGroupsListResponse, ScimPatchRequest, ScimUser,
+    ScimUserSummary, ScimUsersListResponse, ServiceProviderConfig,
 };
 
 const BASE: &str = "/api/public/scim";
 
-/// SCIM 2.0 user provisioning. Every endpoint requires an organization-scoped API key.
+/// SCIM 2.0 user and group provisioning. Every endpoint requires an organization-scoped API key.
 #[derive(Clone)]
 pub struct ScimClient {
     pub(crate) http: Arc<HttpClient>,
@@ -31,6 +32,32 @@ pub struct ListScimUsersParams {
     /// Maximum results (default 100).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<i64>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListScimGroupsParams {
+    /// `displayName eq "value"` or `externalId eq "value"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filter: Option<String>,
+    /// 1-based index of the first result (default 1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start_index: Option<i64>,
+    /// Maximum results (default and maximum 100).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<i64>,
+    /// Comma-separated attributes to leave out; `members` omits group members.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excluded_attributes: Option<String>,
+}
+
+/// Query of the single-group endpoints.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScimGroupParams {
+    /// Comma-separated attributes to leave out; `members` omits group members.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excluded_attributes: Option<String>,
 }
 
 impl ScimClient {
@@ -76,11 +103,89 @@ impl ScimClient {
         self.http.get(&user_path(user_id)).await
     }
 
+    /// `PUT /api/public/scim/Users/{userId}`: sets the user's organization
+    /// membership (`active`) and role.
+    pub async fn replace_user(
+        &self,
+        user_id: &str,
+        req: &ReplaceScimUserRequest,
+    ) -> Result<ScimUserSummary, LangfuseError> {
+        self.http.put(&user_path(user_id), req).await
+    }
+
+    /// `PATCH /api/public/scim/Users/{userId}`
+    pub async fn patch_user(
+        &self,
+        user_id: &str,
+        req: &ScimPatchRequest,
+    ) -> Result<ScimUser, LangfuseError> {
+        self.http.patch(&user_path(user_id), req).await
+    }
+
     /// `DELETE /api/public/scim/Users/{userId}`: removes the user from the
     /// organization (the user entity itself is kept).
     pub async fn delete_user(&self, user_id: &str) -> Result<(), LangfuseError> {
         self.http.delete_no_content(&user_path(user_id)).await
     }
+
+    /// `GET /api/public/scim/Groups`
+    pub async fn list_groups(
+        &self,
+        params: &ListScimGroupsParams,
+    ) -> Result<ScimGroupsListResponse, LangfuseError> {
+        self.http
+            .get_with_query(&format!("{BASE}/Groups"), params)
+            .await
+    }
+
+    /// `POST /api/public/scim/Groups`
+    pub async fn create_group(&self, req: &ScimGroupRequest) -> Result<ScimGroup, LangfuseError> {
+        self.http.post(&format!("{BASE}/Groups"), req).await
+    }
+
+    /// `GET /api/public/scim/Groups/{groupId}`
+    pub async fn get_group(
+        &self,
+        group_id: &str,
+        params: &ScimGroupParams,
+    ) -> Result<ScimGroup, LangfuseError> {
+        self.http
+            .get_with_query(&group_path(group_id), params)
+            .await
+    }
+
+    /// `PUT /api/public/scim/Groups/{groupId}`
+    pub async fn replace_group(
+        &self,
+        group_id: &str,
+        req: &ScimGroupRequest,
+        params: &ScimGroupParams,
+    ) -> Result<ScimGroup, LangfuseError> {
+        self.http
+            .put_with_query(&group_path(group_id), req, params)
+            .await
+    }
+
+    /// `PATCH /api/public/scim/Groups/{groupId}`
+    pub async fn patch_group(
+        &self,
+        group_id: &str,
+        req: &ScimPatchRequest,
+        params: &ScimGroupParams,
+    ) -> Result<ScimGroup, LangfuseError> {
+        self.http
+            .patch_with_query(&group_path(group_id), req, params)
+            .await
+    }
+
+    /// `DELETE /api/public/scim/Groups/{groupId}`
+    pub async fn delete_group(&self, group_id: &str) -> Result<(), LangfuseError> {
+        self.http.delete_no_content(&group_path(group_id)).await
+    }
+}
+
+fn group_path(group_id: &str) -> String {
+    format!("{BASE}/Groups/{}", encode_path_segment(group_id))
 }
 
 fn user_path(user_id: &str) -> String {
