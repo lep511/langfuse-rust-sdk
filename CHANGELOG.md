@@ -4,7 +4,7 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-04
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-04.
 
@@ -54,7 +54,7 @@ All notable changes to this crate are documented here. The format follows
   `reqwest::Error` are part of the public API (`ConfigBuilder::http_client`,
   `GatewayClientBuilder::http_client`, `LangfuseError::Transport`), so
   applications that build their own client or inspect transport errors must
-  move to reqwest 0.13 too; the next release is 0.12.0.
+  move to reqwest 0.13 too.
 - TLS: reqwest 0.13's `rustls` feature uses the aws-lc-rs crypto provider, so
   building the SDK now compiles aws-lc's C code and needs a C compiler (see
   `docs/build-footprint.md`). The clients the SDK builds itself still trust
