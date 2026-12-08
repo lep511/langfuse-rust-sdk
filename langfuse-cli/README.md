@@ -90,7 +90,7 @@ langfuse api prompts create help       # or: --help, or: langfuse api help promp
 langfuse --json api schema             # machine-readable schema of every command
 
 # Prompts
-langfuse api prompts list
+langfuse api prompts list                 # v3: latest and production version; prompts-v2 list is the deprecated v2 list
 langfuse api prompts get my-prompt --label staging
 langfuse api prompts create --type text --name my-prompt --prompt 'Hello {{name}}'
 langfuse api prompts create --type chat --name support \

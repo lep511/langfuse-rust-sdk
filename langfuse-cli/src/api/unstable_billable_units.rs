@@ -1,4 +1,5 @@
-//! `langfuse api unstable-billable-units` (feature `unstable`).
+//! `langfuse api unstable-organizations list-billable-units`, alias
+//! `unstable-billable-units list-billable-units` (feature `unstable`).
 
 use clap::Args;
 
@@ -21,8 +22,8 @@ pub struct Get {
 
 impl Operation for Get {
     const META: OperationMeta = OperationMeta::new(
-        "unstable-billable-units",
-        "get",
+        "unstable-organizations",
+        "list-billable-units",
         "unstable_billableUnits_get",
         HttpMethod::Get,
         "/api/public/unstable/organizations/billable-units",
@@ -39,6 +40,15 @@ impl Operation for Get {
 resource! {
     pub enum Command {
         /// Query billable units per UTC time bucket and project (organization-scoped key)
-        Get(Get),
+        ListBillableUnits(Get),
+    }
+}
+
+resource! {
+    /// `unstable-billable-units`: alias of `unstable-organizations list-billable-units`.
+    pub enum AliasCommand {
+        /// Query billable units per UTC time bucket and project (alias of
+        /// `unstable-organizations list-billable-units`)
+        ListBillableUnits(Get),
     }
 }

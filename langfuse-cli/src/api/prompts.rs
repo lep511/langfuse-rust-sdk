@@ -1,14 +1,17 @@
-//! `langfuse api prompts` (and the `prompt-version` alias resource).
+//! `langfuse api prompts`, `prompts-v2` (the deprecated v2 list) and the
+//! `prompts-v3` and `prompt-version` alias resources.
 
 use clap::{Args, ValueEnum};
 use langfuse_rust_sdk::api::prompt_version::UpdatePromptVersionRequest;
-use langfuse_rust_sdk::api::prompts::{DeletePromptParams, GetPromptParams, ListPromptsParams};
+use langfuse_rust_sdk::api::prompts::{
+    DeletePromptParams, GetPromptParams, ListPromptsParams, ListPromptsV3Params,
+};
 use langfuse_rust_sdk::models::prompts::{ChatPromptMessage, CreatePromptRequest};
 use serde_json::Value;
 
 use crate::args::{
-    AllPages, BodyChannel, PageArgs, bool_value, date_time, expand_items, expand_strings,
-    json_text, json_value, non_empty, tri_state,
+    AllPages, BodyChannel, CursorArgs, PageArgs, bool_value, date_time, expand_items,
+    expand_strings, json_text, json_value, non_empty, tri_state,
 };
 use crate::error::{CliError, Result};
 use crate::operation::{Context, HttpMethod, Operation, OperationMeta, PreparedRequest};
@@ -48,7 +51,7 @@ struct ListQuery {
 
 impl Operation for List {
     const META: OperationMeta = OperationMeta::new(
-        "prompts",
+        "prompts-v2",
         "list",
         "prompts_list",
         HttpMethod::Get,
@@ -72,6 +75,81 @@ impl Operation for List {
             tag: q.tag.clone(),
             page: self.page.page,
             limit: self.page.limit,
+            from_updated_at: q.from_updated_at.clone(),
+            to_updated_at: q.to_updated_at.clone(),
+            filter: q.filter.clone(),
+        })
+    }
+
+    fn all_pages(&self) -> Option<&AllPages> {
+        Some(&self.all)
+    }
+}
+
+/// `prompts list`: the prompts with their latest and production versions (API v3).
+#[derive(Debug, Args)]
+pub struct ListV3 {
+    #[command(flatten)]
+    query: ListV3Query,
+    #[command(flatten)]
+    cursor: CursorArgs,
+    #[command(flatten)]
+    all: AllPages,
+}
+
+#[derive(Debug, Args)]
+#[command(next_help_heading = "Query")]
+struct ListV3Query {
+    /// Only prompts with this name
+    #[arg(long)]
+    name: Option<String>,
+    /// Only prompts with a version that has this label
+    #[arg(long)]
+    label: Option<String>,
+    /// Only prompts with this tag
+    #[arg(long)]
+    tag: Option<String>,
+    /// Only prompts that have this version number
+    #[arg(long, value_name = "N")]
+    version: Option<i64>,
+    /// Only prompt versions created or updated at or after this date-time (RFC 3339)
+    #[arg(long, value_parser = date_time)]
+    from_updated_at: Option<String>,
+    /// Only prompt versions created or updated before this date-time (RFC 3339)
+    #[arg(long, value_parser = date_time)]
+    to_updated_at: Option<String>,
+    /// JSON array of filter conditions, combined with AND; takes precedence over the other filters
+    #[arg(long, value_parser = json_text, value_name = "JSON")]
+    filter: Option<String>,
+}
+
+impl Operation for ListV3 {
+    const META: OperationMeta = OperationMeta::new(
+        "prompts",
+        "list",
+        "prompts_listV3",
+        HttpMethod::Get,
+        "/api/public/v3/prompts",
+    )
+    .cursor()
+    .columns(&[
+        "name",
+        "type",
+        "latestVersion",
+        "productionVersion",
+        "tags",
+        "latestVersionCreatedAt",
+    ]);
+
+    fn prepare(&self, _ctx: &mut Context<'_>) -> Result<PreparedRequest> {
+        let q = &self.query;
+        PreparedRequest::new(&Self::META).query(&ListPromptsV3Params {
+            name: q.name.clone(),
+            label: q.label.clone(),
+            tag: q.tag.clone(),
+            version: q.version,
+            cursor: self.cursor.cursor.clone(),
+            limit: self.cursor.limit,
             from_updated_at: q.from_updated_at.clone(),
             to_updated_at: q.to_updated_at.clone(),
             filter: q.filter.clone(),
@@ -358,8 +436,8 @@ impl Operation for UpdateVersion {
 
 resource! {
     pub enum Command {
-        /// Get a list of prompt names with versions and labels
-        List(List),
+        /// Get a list of prompts with their latest version, production version and tags
+        List(ListV3),
         /// Get a prompt (by default its production version)
         Get(Get),
         /// Create a new version of the prompt with the given name
@@ -371,6 +449,31 @@ resource! {
         Delete(Delete),
         /// Update the labels of one prompt version
         UpdateVersion(UpdateVersion),
+    }
+}
+
+resource! {
+    /// `prompts-v2`: the deprecated v2 list, and aliases of the other `prompts` actions.
+    pub enum V2Command {
+        /// Get a list of prompt names with versions and labels (deprecated: use `prompts list`)
+        List(List),
+        /// Get a prompt (alias of `prompts get`)
+        Get(Get),
+        /// Create a new version of the prompt with the given name (alias of `prompts create`)
+        Create(Create),
+        /// Delete prompt versions (alias of `prompts delete`)
+        Delete(Delete),
+        /// Update the labels of one prompt version (alias of `prompts update-version`)
+        UpdateVersion(UpdateVersion),
+    }
+}
+
+resource! {
+    /// `prompts-v3 list`: alias of `prompts list`.
+    pub enum V3Alias {
+        /// Get a list of prompts with their latest and production versions (alias of `prompts
+        /// list`)
+        List(ListV3),
     }
 }
 

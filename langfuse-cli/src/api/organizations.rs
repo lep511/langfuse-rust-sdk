@@ -7,6 +7,7 @@ use langfuse_rust_sdk::models::organizations::{
 };
 
 use crate::api::llm_connections::{DeleteOrganization, ListOrganization, UpsertOrganization};
+use crate::api::organization_models;
 use crate::args::{BodyChannel, required, wire};
 use crate::error::Result;
 use crate::operation::{Context, HttpMethod, Operation, OperationMeta, PreparedRequest};
@@ -179,5 +180,15 @@ resource! {
         UpsertLlmConnection(UpsertOrganization),
         /// Delete an organization-level LLM connection
         DeleteLlmConnection(DeleteOrganization),
+        /// List the organization's model definitions (by default its own; --scope LANGFUSE or
+        /// ALL for the ones Langfuse maintains)
+        ListModels(organization_models::List),
+        /// Create or fully replace the organization's model with this modelName
+        #[command(after_help = organization_models::UPSERT_AFTER_HELP)]
+        Upsert(organization_models::Upsert),
+        /// Get an organization model or one maintained by Langfuse
+        GetModel(organization_models::Get),
+        /// Delete an organization model (models maintained by Langfuse cannot be deleted)
+        DeleteModel(organization_models::Delete),
     }
 }

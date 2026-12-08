@@ -1,9 +1,13 @@
 //! `langfuse api models`.
 
 use clap::Args;
+use langfuse_rust_sdk::api::models::ListModelsParams;
+use langfuse_rust_sdk::models::models_api::ModelScope;
 use serde_json::Value;
 
-use crate::args::{BodyChannel, ObjectBody, date_time, expand_objects, json_value};
+use crate::args::{
+    AllPages, BodyChannel, ObjectBody, PageArgs, date_time, expand_objects, json_value, wire,
+};
 use crate::error::Result;
 use crate::operation::{Context, HttpMethod, Operation, OperationMeta, PreparedRequest};
 
@@ -15,13 +19,50 @@ json_op! {
     );
 }
 
-page_list_op! {
-    List {}
-    meta = OperationMeta::new(
-        "models", "list", "models_list",
-        HttpMethod::Get, "/api/public/models",
+#[derive(Debug, Args)]
+pub struct List {
+    /// Only the definitions of this owner: PROJECT, ORGANIZATION or LANGFUSE [default: every
+    /// scope visible to the project]
+    #[arg(long, value_parser = wire::<ModelScope>(SCOPES), help_heading = "Query")]
+    scope: Option<ModelScope>,
+    #[command(flatten)]
+    page: PageArgs,
+    #[command(flatten)]
+    all: AllPages,
+}
+
+/// Wire values of [`ModelScope`].
+const SCOPES: &[&str] = &["PROJECT", "ORGANIZATION", "LANGFUSE"];
+
+impl Operation for List {
+    const META: OperationMeta = OperationMeta::new(
+        "models",
+        "list",
+        "models_list",
+        HttpMethod::Get,
+        "/api/public/models",
     )
-    .columns(&["id", "modelName", "matchPattern", "unit", "isLangfuseManaged", "createdAt"]);
+    .page()
+    .columns(&[
+        "id",
+        "modelName",
+        "matchPattern",
+        "unit",
+        "scope",
+        "createdAt",
+    ]);
+
+    fn prepare(&self, _ctx: &mut Context<'_>) -> Result<PreparedRequest> {
+        PreparedRequest::new(&Self::META).query(&ListModelsParams {
+            page: self.page.page,
+            limit: self.page.limit,
+            scope: self.scope,
+        })
+    }
+
+    fn all_pages(&self) -> Option<&AllPages> {
+        Some(&self.all)
+    }
 }
 
 path_op! {

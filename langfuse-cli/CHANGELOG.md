@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.3.0 (2026-12-08)
+
+Updated to `langfuse-rust-sdk` 0.13.0 (OpenAPI spec of 2026-12-08), from
+0.11.4. Command names follow the official CLI's naming applied to this spec.
+
+- **New:** organization model definitions (organization-scoped key):
+  `organizations list-models` (`--scope ORGANIZATION|LANGFUSE|ALL`,
+  `--search`, `--all`), `organizations upsert`, `organizations get-model` and
+  `organizations delete-model`; `organization-models <action>` is an alias.
+- **New:** SCIM groups: `scim list-groups`, `create-group`, `get-group`,
+  `replace-group`, `update-group` (PatchOp) and `delete-group`, with
+  `--excluded-attributes`; SCIM users: `scim replace-user` (membership and
+  role) and `scim update-user` (PatchOp).
+- **New:** `models list --scope PROJECT|ORGANIZATION|LANGFUSE`. Its table
+  shows `scope` instead of the deprecated `isLangfuseManaged`.
+- **New (unstable):** `unstable-topic-maps list` (`--kind`, `--name`,
+  `--enabled`, `--status`, `--filter`) and `unstable-topic-maps get`. The
+  Topics lists and `unstable-topics get` take `--map-id`, `--map-name` and
+  `--map-kind`; the topic, summary and assignment lists `--facet-id` and
+  `--facet-name`; the summary and assignment lists `--topic-stable-id`,
+  `--topic-name` and `--trace-id`, plus `--state` and `--assignment-status`
+  (summaries) or `--status` (assignments); `unstable-topic-facets list`
+  takes `--name` and `--active`. Topics is in public beta.
+- **Breaking:** `prompts list` is the v3 list (`GET /api/public/v3/prompts`,
+  cursor pagination: `--cursor`, `--limit`, new `--version`), with each
+  prompt's latest and production version. The deprecated v2 list
+  (`GET /api/public/v2/prompts`, page pagination) is `prompts-v2 list`.
+  `prompts-v2 <action>` stays an alias of the other `prompts` actions, and
+  `prompts-v3 list` is an alias of `prompts list`.
+- **Breaking (unstable):** `unstable-topic-rules list` and `get` are removed
+  (the API removed the endpoints). `unstable-topics get` takes the topic's
+  stable ID (`GET /api/public/unstable/topics/{topicStableId}`).
+- **Breaking (unstable):** `unstable-billable-units get` is now
+  `unstable-organizations list-billable-units`, the official name, with the
+  alias `unstable-billable-units list-billable-units`.
+- **Fixed:** a 204 response without a body is a success even where the spec
+  declares a JSON one. `scim delete-user`, and `scim update-user` when it
+  removes the user, failed with exit 7 although the server had done it.
+- **Fixed:** default table columns of the Topics lists that named missing
+  fields: `stableId`, `facet.name`, `mapName` and `topic.name` replace `id`,
+  `facetName`, `ruleId` and `topicName`, and the facets show `version`
+  instead of `updatedAt`.
+- Operation count: 134 (was 121), 22 of them unstable.
+- Dependencies: `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
+  RUSTSEC-2026-0659).
+
 ## 0.2.1 (2026-11-24)
 
 Updated to `langfuse-rust-sdk` 0.11.4 (OpenAPI spec of 2026-11-24).

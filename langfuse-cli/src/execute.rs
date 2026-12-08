@@ -16,7 +16,7 @@ use crate::error::{CliError, Exit, Result, error_chain};
 use crate::operation::{HttpMethod, PreparedRequest, ResponseKind};
 
 /// Version of the SDK this CLI is built on (sent as `x-langfuse-sdk-version`).
-pub const SDK_VERSION: &str = "0.11.4";
+pub const SDK_VERSION: &str = "0.13.0";
 
 /// The outcome of an API call that reached the server.
 #[derive(Debug, Clone)]
@@ -160,6 +160,14 @@ pub async fn execute(
             headers,
             ok: true,
             body,
+        }),
+        // A 204 has no body, also where the spec declares a JSON one: `scim
+        // update-user` that removes the user, `scim delete-user`.
+        Err(LangfuseError::Serialization(_)) if status == 204 => Ok(ApiResult {
+            status,
+            headers,
+            ok: true,
+            body: None,
         }),
         Err(LangfuseError::Transport(error)) => {
             let url = request_url(&settings.host, request)

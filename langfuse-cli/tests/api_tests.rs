@@ -34,7 +34,7 @@ async fn list_sends_the_sdk_query_and_prints_pretty_json() {
         &server,
         &[
             "api",
-            "prompts",
+            "prompts-v2",
             "list",
             "--limit",
             "5",
@@ -631,7 +631,7 @@ async fn unreachable_hosts_are_exit_4() {
     assert!(
         output
             .stderr
-            .starts_with(&format!("GET {host}/api/public/v2/prompts failed: ")),
+            .starts_with(&format!("GET {host}/api/public/v3/prompts failed: ")),
         "{}",
         output.stderr
     );
@@ -1009,4 +1009,403 @@ async fn enum_flags_are_checked_by_clap_and_sent_as_wire_names() {
         );
     }
     assert_eq!(server.received_requests().await.unwrap().len(), 5);
+}
+
+/// The request a command sends to a server that answers every request with
+/// `{}` (the command must succeed and send exactly one request).
+async fn sent(args: &[&str]) -> wiremock::Request {
+    let server = MockServer::start().await;
+    Mock::given(wiremock::matchers::any())
+        .respond_with(json(200, json!({})))
+        .mount(&server)
+        .await;
+    let output = api(&server, args).await;
+    assert_eq!(output.exit, Exit::Success, "{args:?}: {output:?}");
+    single_request(&server).await
+}
+
+/// `prompts list` is the v3 cursor list; `prompts-v2 list` the deprecated v2 one.
+#[tokio::test]
+async fn prompts_list_is_the_v3_list() {
+    for resource in ["prompts", "prompts-v3"] {
+        let request = sent(&[
+            "api",
+            resource,
+            "list",
+            "--name",
+            "greeting",
+            "--version",
+            "3",
+            "--cursor",
+            "c1",
+            "--limit",
+            "2",
+        ])
+        .await;
+        assert_eq!(request.url.path(), "/api/public/v3/prompts", "{resource}");
+        assert_eq!(
+            query_pairs(&request),
+            pairs(&[
+                ("name", "greeting"),
+                ("version", "3"),
+                ("cursor", "c1"),
+                ("limit", "2")
+            ])
+        );
+    }
+    let request = sent(&["api", "prompts-v2", "list", "--page", "2"]).await;
+    assert_eq!(request.url.path(), "/api/public/v2/prompts");
+    assert_eq!(query_pairs(&request), pairs(&[("page", "2")]));
+    // The other actions of prompts-v2 are aliases of the prompts ones.
+    let request = sent(&["api", "prompts-v2", "get", "greeting"]).await;
+    assert_eq!(request.url.path(), "/api/public/v2/prompts/greeting");
+}
+
+#[tokio::test]
+async fn models_list_sends_the_scope() {
+    let request = sent(&[
+        "api",
+        "models",
+        "list",
+        "--scope",
+        "ORGANIZATION",
+        "--limit",
+        "5",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/models");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("limit", "5"), ("scope", "ORGANIZATION")])
+    );
+    let server = MockServer::start().await;
+    let output = api(
+        &server,
+        &["api", "models", "list", "--scope", "organization"],
+    )
+    .await;
+    assert_eq!(output.exit, Exit::Usage, "{output:?}");
+}
+
+#[tokio::test]
+async fn organization_models() {
+    let request = sent(&[
+        "api",
+        "organizations",
+        "list-models",
+        "--scope",
+        "ALL",
+        "--search",
+        "gpt",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/organizations/models");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("scope", "ALL"), ("search", "gpt")])
+    );
+
+    let body = json!({"modelName": "my-llm", "matchPattern": "(?i)^my-llm$", "pricingTiers": []});
+    for resource in ["organizations", "organization-models"] {
+        let request = sent(&["api", resource, "upsert", "--body-json", &body.to_string()]).await;
+        assert_eq!(request.method.as_str(), "PUT");
+        assert_eq!(request.url.path(), "/api/public/organizations/models");
+        assert_eq!(body_json(&request), body);
+
+        let request = sent(&["api", resource, "get-model", "m/1"]).await;
+        assert_eq!(request.method.as_str(), "GET");
+        assert_eq!(request.url.path(), "/api/public/organizations/models/m%2F1");
+
+        let request = sent(&["api", resource, "delete-model", "m1"]).await;
+        assert_eq!(request.method.as_str(), "DELETE");
+        assert_eq!(request.url.path(), "/api/public/organizations/models/m1");
+    }
+}
+
+#[tokio::test]
+async fn scim_users_and_groups() {
+    let body = json!({"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"], "active": true});
+    let request = sent(&[
+        "api",
+        "scim",
+        "replace-user",
+        "u1",
+        "--body-json",
+        &body.to_string(),
+    ])
+    .await;
+    assert_eq!(request.method.as_str(), "PUT");
+    assert_eq!(request.url.path(), "/api/public/scim/Users/u1");
+    assert_eq!(body_json(&request), body);
+
+    let request = sent(&[
+        "api",
+        "scim",
+        "list-groups",
+        "--filter",
+        "displayName eq \"Eng\"",
+        "--count",
+        "10",
+        "--excluded-attributes",
+        "members",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/scim/Groups");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[
+            ("filter", "displayName eq \"Eng\""),
+            ("count", "10"),
+            ("excludedAttributes", "members")
+        ])
+    );
+
+    let request = sent(&[
+        "api",
+        "scim",
+        "get-group",
+        "g1",
+        "--excluded-attributes",
+        "members",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/scim/Groups/g1");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("excludedAttributes", "members")])
+    );
+
+    let patch = json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations": [{"op": "add", "path": "members", "value": [{"value": "u1"}]}]
+    });
+    let request = sent(&[
+        "api",
+        "scim",
+        "update-group",
+        "g1",
+        "--excluded-attributes",
+        "members",
+        "--body-json",
+        &patch.to_string(),
+    ])
+    .await;
+    assert_eq!(request.method.as_str(), "PATCH");
+    assert_eq!(request.url.path(), "/api/public/scim/Groups/g1");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("excludedAttributes", "members")])
+    );
+    assert_eq!(body_json(&request), patch);
+
+    let group = json!({"displayName": "Eng", "members": []});
+    for (action, method_name) in [("create-group", "POST"), ("replace-group", "PUT")] {
+        let mut args = vec!["api", "scim", action];
+        if action == "replace-group" {
+            args.push("g1");
+        }
+        let group_text = group.to_string();
+        args.extend(["--body-json", group_text.as_str()]);
+        let request = sent(&args).await;
+        assert_eq!(request.method.as_str(), method_name, "{action}");
+        assert_eq!(body_json(&request), group, "{action}");
+    }
+
+    let request = sent(&["api", "scim", "delete-group", "g1"]).await;
+    assert_eq!(request.method.as_str(), "DELETE");
+    assert_eq!(request.url.path(), "/api/public/scim/Groups/g1");
+}
+
+/// The server answers a PATCH that removes the user, and a DELETE, with 204
+/// and no body, although the spec declares a JSON response.
+#[tokio::test]
+async fn scim_204_responses_print_nothing() {
+    let server = MockServer::start().await;
+    Mock::given(method("PATCH"))
+        .and(path("/api/public/scim/Users/u1"))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/api/public/scim/Users/u1"))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&server)
+        .await;
+    let patch = json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations": [{"op": "replace", "path": "active", "value": false}]
+    })
+    .to_string();
+    let output = api(
+        &server,
+        &["api", "scim", "update-user", "u1", "--body-json", &patch],
+    )
+    .await;
+    assert_eq!(output.exit, Exit::Success, "{output:?}");
+    assert_eq!(output.stdout, "");
+
+    let output = api(&server, &["api", "scim", "delete-user", "u1"]).await;
+    assert_eq!(output.exit, Exit::Success, "{output:?}");
+    assert_eq!(output.stdout, "");
+
+    let output = api(&server, &["--json", "api", "scim", "delete-user", "u1"]).await;
+    assert_eq!(output.exit, Exit::Success, "{output:?}");
+    assert_eq!(output.json()["status"], 204, "{output:?}");
+}
+
+#[cfg(feature = "unstable")]
+#[tokio::test]
+async fn unstable_topic_queries() {
+    let request = sent(&[
+        "api",
+        "unstable-topic-maps",
+        "list",
+        "--kind",
+        "snapshot",
+        "--name",
+        "Support",
+        "--no-enabled",
+        "--status",
+        "running",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/unstable/topic-maps");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[
+            ("kind", "snapshot"),
+            ("name", "Support"),
+            ("enabled", "false"),
+            ("status", "running")
+        ])
+    );
+
+    let request = sent(&["api", "unstable-topic-maps", "get", "live_1"]).await;
+    assert_eq!(request.url.path(), "/api/public/unstable/topic-maps/live_1");
+
+    let request = sent(&[
+        "api",
+        "unstable-topics",
+        "get",
+        "t-1",
+        "--map-kind",
+        "live",
+        "--map-name",
+        "Agents",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/unstable/topics/t-1");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("mapName", "Agents"), ("mapKind", "live")])
+    );
+
+    let request = sent(&[
+        "api",
+        "unstable-topics",
+        "list",
+        "--map-id",
+        "live_1",
+        "--facet-name",
+        "intent",
+    ])
+    .await;
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("mapId", "live_1"), ("facetName", "intent")])
+    );
+
+    let request = sent(&[
+        "api",
+        "unstable-topic-facets",
+        "list",
+        "--name",
+        "intent",
+        "--active",
+    ])
+    .await;
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("name", "intent"), ("active", "true")])
+    );
+
+    let request = sent(&[
+        "api",
+        "unstable-topic-summaries",
+        "list",
+        "--facet-id",
+        "f1",
+        "--topic-stable-id",
+        "t-1",
+        "--trace-id",
+        "tr1",
+        "--state",
+        "complete",
+        "--assignment-status",
+        "outlier",
+    ])
+    .await;
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[
+            ("facetId", "f1"),
+            ("topicStableId", "t-1"),
+            ("traceId", "tr1"),
+            ("state", "complete"),
+            ("assignmentStatus", "outlier")
+        ])
+    );
+
+    let request = sent(&[
+        "api",
+        "unstable-topic-assignments",
+        "list",
+        "--map-kind",
+        "snapshot",
+        "--topic-name",
+        "Refunds",
+        "--status",
+        "assigned",
+    ])
+    .await;
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[
+            ("mapKind", "snapshot"),
+            ("topicName", "Refunds"),
+            ("status", "assigned")
+        ])
+    );
+
+    let server = MockServer::start().await;
+    let output = api(
+        &server,
+        &["api", "unstable-topic-maps", "list", "--kind", "LIVE"],
+    )
+    .await;
+    assert_eq!(output.exit, Exit::Usage, "{output:?}");
+    let output = api(&server, &["api", "unstable-topic-rules", "list"]).await;
+    assert_eq!(output.exit, Exit::Usage, "{output:?}");
+}
+
+#[cfg(feature = "unstable")]
+#[tokio::test]
+async fn unstable_billable_units_has_the_official_name() {
+    for resource in ["unstable-organizations", "unstable-billable-units"] {
+        let request = sent(&[
+            "api",
+            resource,
+            "list-billable-units",
+            "--from-timestamp",
+            "2026-12-01T00:00:00Z",
+            "--to-timestamp",
+            "2026-12-08T00:00:00Z",
+        ])
+        .await;
+        assert_eq!(
+            request.url.path(),
+            "/api/public/unstable/organizations/billable-units",
+            "{resource}"
+        );
+    }
 }

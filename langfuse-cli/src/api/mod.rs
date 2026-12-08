@@ -264,6 +264,7 @@ pub mod media;
 pub mod metrics;
 pub mod models;
 pub mod observations;
+pub mod organization_models;
 pub mod organizations;
 pub mod otel;
 pub mod projects;
@@ -323,20 +324,28 @@ resources! {
         #[command(alias = "observations-v2")]
         Observations(observations::Command),
         /// The organization of an organization-scoped key: memberships, projects, API keys, LLM
-        /// connections
+        /// connections, model definitions
         Organizations(organizations::Command),
+        /// Alias of the model actions of `organizations`
+        #[command(name = "organization-models", hide = true)]
+        OrganizationModels(organization_models::AliasCommand),
         /// OpenTelemetry (OTLP/HTTP) trace ingestion
         #[command(alias = "otel-v1", alias = "opentelemetry")]
         Otel(otel::Command),
         /// Projects, their API keys and memberships
         Projects(projects::Command),
         /// Prompts and their versions
-        #[command(alias = "prompts-v2")]
         Prompts(prompts::Command),
+        /// The deprecated v2 prompt list, and aliases of the other `prompts` actions
+        #[command(name = "prompts-v2")]
+        PromptsV2(prompts::V2Command),
+        /// Alias of `prompts list`
+        #[command(name = "prompts-v3", hide = true)]
+        PromptsV3(prompts::V3Alias),
         /// Alias of `prompts update-version`
         #[command(name = "prompt-version", hide = true)]
         PromptVersion(prompts::VersionAlias),
-        /// SCIM user provisioning (organization-scoped key)
+        /// SCIM user and group provisioning (organization-scoped key)
         Scim(scim::Command),
         /// Score configs: the schemas of scores
         ScoreConfigs(score_configs::Command),
@@ -358,21 +367,24 @@ resources! {
         Traces(traces::Command),
     }
     unstable {
-        /// Organization billable units (unstable API, organization-scoped key)
-        UnstableBillableUnits(unstable_billable_units::Command),
+        /// Alias of `unstable-organizations list-billable-units`
+        #[command(name = "unstable-billable-units", hide = true)]
+        UnstableBillableUnits(unstable_billable_units::AliasCommand),
         /// Dashboard widgets: standalone chart definitions (unstable API)
         UnstableDashboardWidgets(unstable_dashboard_widgets::Command),
         /// Dashboards and their placements (unstable API)
         UnstableDashboards(unstable_dashboards::Command),
-        /// Topics: assignments of traces to topics (unstable API, closed beta)
+        /// Organization billable units (unstable API, organization-scoped key)
+        UnstableOrganizations(unstable_billable_units::Command),
+        /// Topics: assignments of traces to topics (unstable API, public beta)
         UnstableTopicAssignments(unstable_topics::AssignmentsCommand),
-        /// Topics: facets (unstable API, closed beta)
+        /// Topics: facets (unstable API, public beta)
         UnstableTopicFacets(unstable_topics::FacetsCommand),
-        /// Topics: rules (unstable API, closed beta)
-        UnstableTopicRules(unstable_topics::RulesCommand),
-        /// Topics: per-trace summaries (unstable API, closed beta)
+        /// Topics: topic maps, live and snapshots (unstable API, public beta)
+        UnstableTopicMaps(unstable_topics::MapsCommand),
+        /// Topics: per-trace summaries (unstable API, public beta)
         UnstableTopicSummaries(unstable_topics::SummariesCommand),
-        /// Topics: the topics of each facet's map (unstable API, closed beta)
+        /// Topics: the topics of the topic maps (unstable API, public beta)
         UnstableTopics(unstable_topics::TopicsCommand),
     }
 }
@@ -467,8 +479,7 @@ pub enum VersionsAction {
 }
 
 /// The API spec this CLI implements.
-pub const SPEC: &str =
-    "OpenAPI spec of 2026-11-24 (Langfuse 4.71.0 and later), via langfuse-rust-sdk";
+pub const SPEC: &str = "OpenAPI spec of 2026-12-08 (Langfuse Cloud), via langfuse-rust-sdk";
 
 /// Run `langfuse api …`.
 pub async fn run(api: &ApiArgs, globals: &GlobalArgs, io: &mut Io<'_>) -> Result<Exit> {
