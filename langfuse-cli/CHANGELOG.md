@@ -5,6 +5,8 @@
 Updated to `langfuse-rust-sdk` 0.13.0 (OpenAPI spec of 2026-12-08), from
 0.11.4. Command names follow the official CLI's naming applied to this spec.
 
+First release on crates.io: `cargo install langfuse-rust-cli`.
+
 - **New:** organization model definitions (organization-scoped key):
   `organizations list-models` (`--scope ORGANIZATION|LANGFUSE|ALL`,
   `--search`, `--all`), `organizations upsert`, `organizations get-model` and

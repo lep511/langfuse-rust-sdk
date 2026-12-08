@@ -52,15 +52,26 @@ chmod +x langfuse && sudo mv langfuse /usr/local/bin/
 [`dist/README.md`](dist/README.md) also shows how to verify the checksum and
 how to rebuild the binaries with `scripts/build-dist.sh`.
 
+### From crates.io
+
+```sh
+cargo install langfuse-rust-cli            # builds the `langfuse` binary
+cargo install langfuse-rust-cli --no-default-features   # without the unstable API
+```
+
+It needs Rust 1.99 or later and a C compiler (the TLS stack builds aws-lc;
+some targets also need cmake or NASM).
+
 ### From source
+
+In a checkout of the repository:
 
 ```sh
 cargo install --path langfuse-cli          # builds the `langfuse` binary
 cargo install --path langfuse-cli --no-default-features   # without the unstable API
 ```
 
-The crate is not published on crates.io yet. It needs Rust 1.99 or later and
-downloads `langfuse-rust-sdk` from crates.io.
+Either way the SDK, `langfuse-rust-sdk`, comes from crates.io.
 
 ## Authentication
 
