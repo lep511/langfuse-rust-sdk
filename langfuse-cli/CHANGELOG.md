@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1 (2026-12-08)
+
+Updated to `langfuse-rust-sdk` 0.14.0 (the OpenAPI spec served by Langfuse
+Cloud on the evening of 2026-12-08), from 0.13.0.
+
+- **New:** trace evaluation rules. `evaluation-rules create --target
+  observation|trace` (`observation` when omitted; the target cannot be
+  changed later, so `update` has no `--target`). A trace rule evaluates the
+  messages of each matching trace through the `threads` variable-mapping
+  source; the help of `create` says what trace rules accept.
+- **New:** `evaluation-rules list --target
+  observation|trace|legacy_trace|legacy_dataset`. Its table shows each rule's
+  `target`.
+- Operation count unchanged: 134, 22 of them unstable.
+
 ## 0.3.0 (2026-12-08)
 
 Updated to `langfuse-rust-sdk` 0.13.0 (OpenAPI spec of 2026-12-08), from

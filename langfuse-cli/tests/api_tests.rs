@@ -1061,6 +1061,88 @@ async fn prompts_list_is_the_v3_list() {
     assert_eq!(request.url.path(), "/api/public/v2/prompts/greeting");
 }
 
+/// `--target` of `evaluation-rules list` (query) and `create` (body).
+#[tokio::test]
+async fn evaluation_rules_target() {
+    for resource in ["evaluation-rules", "evaluation-rules-v2"] {
+        let request = sent(&[
+            "api",
+            resource,
+            "list",
+            "--target",
+            "legacy_trace",
+            "--limit",
+            "5",
+        ])
+        .await;
+        assert_eq!(request.url.path(), "/api/public/v2/evaluation-rules");
+        assert_eq!(
+            query_pairs(&request),
+            pairs(&[("limit", "5"), ("target", "legacy_trace")])
+        );
+    }
+    let request = sent(&[
+        "api",
+        "evaluation-rules",
+        "create",
+        "--name",
+        "conversations",
+        "--target",
+        "trace",
+        "--enabled=false",
+    ])
+    .await;
+    assert_eq!(
+        body_json(&request),
+        json!({"name": "conversations", "enabled": false, "target": "trace", "evaluatorAssignments": []})
+    );
+
+    let server = MockServer::start().await;
+    for args in [
+        // Legacy rules cannot be created, and other values are not targets.
+        &[
+            "api",
+            "evaluation-rules",
+            "create",
+            "--name",
+            "r",
+            "--enabled=false",
+            "--target",
+            "legacy_trace",
+        ][..],
+        &[
+            "api",
+            "evaluation-rules",
+            "list",
+            "--target",
+            "observations",
+        ],
+        // The target is a body field: it conflicts with a whole body.
+        &[
+            "api",
+            "evaluation-rules",
+            "create",
+            "--target",
+            "trace",
+            "--body-json",
+            "{}",
+        ],
+        // The target cannot be changed after creation.
+        &[
+            "api",
+            "evaluation-rules",
+            "update",
+            "r1",
+            "--target",
+            "trace",
+        ],
+    ] {
+        let output = api(&server, args).await;
+        assert_eq!(output.exit, Exit::Usage, "{args:?}: {output:?}");
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn models_list_sends_the_scope() {
     let request = sent(&[

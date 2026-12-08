@@ -962,7 +962,7 @@ dependencies = [
 
 [[package]]
 name = "langfuse-rust-cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "assert_cmd",
  "base64 0.23.1",
@@ -991,9 +991,9 @@ dependencies = [
 
 [[package]]
 name = "langfuse-rust-sdk"
-version = "0.13.0"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b9c99b920fb53755f7a9f1f51e4aa1312a9bffa4cd0aa455922e63803da0f7c"
+checksum = "d590e98d8b9b5d81aede5732d3a39b8abb5ac929c16297e8753410b354ab0ddb"
 dependencies = [
  "base64 0.23.1",
  "chrono",
