@@ -1,6 +1,6 @@
 # Examples
 
-35 runnable programs that show the SDK against a real Langfuse project. Most
+36 runnable programs that show the SDK against a real Langfuse project. Most
 are single files in the
 [`examples/`](https://github.com/lep511/langfuse-rust-sdk/tree/main/examples)
 directory; the four unstable-API examples live in
@@ -21,7 +21,7 @@ because they need rig or the AWS SDK; run them with
 - [Tracing](#tracing): [`otel_tracing`](#otel_tracing), [`observe`](#observe), [`otel_ingestion`](#otel_ingestion), [`otel_export_options`](#otel_export_options), [`media`](#media), [`openai_tracing`](#openai_tracing)
 - [Reading data](#reading-data): [`observations`](#observations), [`metrics_query`](#metrics_query), [`comments`](#comments)
 - [Scores and human review](#scores-and-human-review): [`create_score`](#create_score), [`list_scores`](#list_scores), [`score_configs`](#score_configs), [`annotation_queues`](#annotation_queues)
-- [Datasets, experiments and evaluation](#datasets-experiments-and-evaluation): [`manage_datasets`](#manage_datasets), [`run_experiment`](#run_experiment), [`experiments`](#experiments), [`batch_evaluation`](#batch_evaluation), [`evaluators`](#evaluators)
+- [Datasets, experiments and evaluation](#datasets-experiments-and-evaluation): [`manage_datasets`](#manage_datasets), [`run_experiment`](#run_experiment), [`experiments`](#experiments), [`batch_evaluation`](#batch_evaluation), [`evaluators`](#evaluators), [`code_evaluators`](#code_evaluators)
 - [Prompts and skills](#prompts-and-skills): [`prompts`](#prompts), [`prompt_labels`](#prompt_labels), [`skills`](#skills)
 - [Project configuration](#project-configuration): [`manage_models`](#manage_models), [`llm_connections`](#llm_connections), [`dashboards`](#dashboards)
 - [Organization administration](#organization-administration): [`organization_admin`](#organization_admin), [`scim_users`](#scim_users)
@@ -101,6 +101,7 @@ each section includes the `--features` flag. `cargo build --examples
 | [`experiments`](#experiments) | – | no | – | ~1 s |
 | [`batch_evaluation`](#batch_evaluation) | – | yes | nothing (trace and scores deleted) | ~1 min |
 | [`evaluators`](#evaluators) | – | yes | nothing (rule and evaluator deleted) | ~1 s |
+| [`code_evaluators`](#code_evaluators) | – | yes | nothing by default (asks before deleting the rules and evaluator) | ~2 s |
 | [`prompts`](#prompts) | – | yes | 2 prompts, 1 new version each per run | < 1 s |
 | [`prompt_labels`](#prompt_labels) | – | yes | nothing (prompt deleted) | ~1 s |
 | [`skills`](#skills) | – | yes | 1 skill, 1 new version per run | < 1 s |
@@ -847,6 +848,67 @@ Deleted rule <rule id>
 Deleted evaluator <evaluator id>
 ```
 
+### `code_evaluators`
+
+Sets up a code evaluator through the API, after the "Has answer" evaluator
+of the Langfuse docs: deterministic code that scores either an observation
+(does it have an output?) or a whole trace (did the assistant answer?). It
+creates the evaluator in TypeScript, attaches it to a *disabled* observation
+rule for production generations and a *disabled* trace rule for
+`support-chat` traces, and replaces the code with the Python version as
+version 2. It then lists the versions, the project's trace rules and the
+latest code-evaluator executions, and asks whether to delete everything.
+
+```sh
+cargo run --example code_evaluators
+```
+
+- **Source:** [`examples/code_evaluators.rs`](https://github.com/lep511/langfuse-rust-sdk/blob/main/examples/code_evaluators.rs)
+- **Data:** writes an evaluator and two rules. At the end, also on failure,
+  the example asks in a terminal whether to delete them: Enter or `y`
+  deletes them, `n` keeps them and prints their IDs. Without a terminal it
+  deletes them without asking. The rules are disabled, so the code never
+  runs on the project's data, kept or not.
+- **Calls:** `evaluators.create` with `CreateEvaluatorRequest::Code` →
+  `POST /api/public/v2/evaluators`, `evaluation_rules.create` with a
+  `target` → `POST /api/public/v2/evaluation-rules`,
+  `evaluation_rules.get`, `evaluators.update` with
+  `UpdateEvaluatorRequest::Code` →
+  `PATCH /api/public/v2/evaluators/{evaluatorId}`, `evaluators.get`,
+  `evaluators.list_versions`, `evaluation_rules.list` with
+  `target: "trace"`, `observations.list` in the environment
+  `langfuse-code-eval` → `GET /api/public/v2/observations`,
+  `evaluation_rules.delete`, `evaluators.delete`.
+- **Good to know:**
+  - Code evaluators take no variable mapping. The code reads `ctx`:
+    `ctx.observation` on observation rules, the trace's messages in
+    `ctx.trace.threads` on trace rules, and `ctx.targetType`
+    (`ctx.target_type` in Python) says which one is set.
+  - An enabled trace rule scores a trace once it has received no
+    observations for 10 minutes (the default idle time). It only scores
+    traces written directly through the OTLP endpoint, as the SDK's tracer
+    and `ingestion.ingest_traces` do.
+  - On a self-hosted deployment without a code evaluator dispatcher, the
+    create fails and the example prints the reason.
+- **Docs:** [Code evaluators](https://langfuse.com/docs/evaluation/evaluation-methods/code-evaluators),
+  [Why is my trace evaluator not running?](https://langfuse.com/faq/all/trace-evaluation-not-running)
+
+```text
+Created code evaluator rust-sdk-example-has-answer v1 (Typescript, Active)
+Created rule 'rust-sdk-example has answer (production generations)' (target: observation, enabled: false)
+Created rule 'rust-sdk-example has answer (support-chat traces)' (target: trace, enabled: false)
+Replaced the code: v2 (Python)
+Evaluator rust-sdk-example-has-answer v2 is used by 2 rule(s)
+  version 2: Python
+  version 1: Typescript
+Trace rules in the project (first page): 1
+No code evaluator executions in the last 7 days.
+Delete the evaluator and its 2 rule(s)? [Y/n]
+Deleted rule <rule id>
+Deleted rule <rule id>
+Deleted evaluator <evaluator id>
+```
+
 ---
 
 ## Prompts and skills
@@ -1432,6 +1494,9 @@ linked in each section and against `api/openapi.yml`.
 | Passed on the graceful-exit path | `unstable_topics`: Topics is not available on the test project, so the example printed the note and exited cleanly |
 | Passed against a local OpenAI stub | `openai_tracing`: no `OPENAI_API_KEY` was available, so `OPENAI_BASE_URL` pointed at a local OpenAI-compatible stub. The resulting trace (agent, two generations, embedding) was read back from Langfuse |
 | Passed with a model named explicitly | `gateway_openai`: the test gateway's OpenAI route has no Claude 5.5, so the default run stops before the model call; with `GATEWAY_OPENAI_MODEL` set it completed |
+
+`code_evaluators`, added later, was run on 2026-12-08 against the same
+project with the library of SDK 0.14.0 and passed end to end.
 
 Of the optional variables, `EXAMPLE_LLM_API_KEY`, `DASHBOARD_PAUSE_SECS` and
 `GATEWAY_OPENAI_MODEL` were used. The branches behind

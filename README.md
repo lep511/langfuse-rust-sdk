@@ -170,6 +170,7 @@ LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-... cargo run --example 
 | [`comments`](examples/comments.rs) | Comment on a trace, then list and fetch its comments (writes a comment) |
 | [`annotation_queues`](examples/annotation_queues.rs) | Queue a trace for human review, complete it, and remove the item (writes data) |
 | [`evaluators`](examples/evaluators.rs) | Create an LLM-as-a-judge evaluator and a disabled evaluation rule, then delete both |
+| [`code_evaluators`](examples/code_evaluators.rs) | Create a code evaluator (TypeScript, then Python as version 2) for a disabled observation rule and a disabled trace rule, then ask whether to delete them |
 | [`prompt_labels`](examples/prompt_labels.rs) | Create prompt versions in a folder, promote one to `production`, filter, and delete |
 | [`llm_connections`](examples/llm_connections.rs) | List LLM connections; optionally upsert and delete a temporary one |
 | [`organization_admin`](examples/organization_admin.rs) | Projects, members, API keys, organization model definitions and blob storage exports (organization key, read-only) |

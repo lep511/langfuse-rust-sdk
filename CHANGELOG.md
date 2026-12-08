@@ -4,6 +4,18 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [Unreleased]
+
+### Added
+
+- `code_evaluators` example, after the Langfuse code evaluators guide: it
+  creates a code evaluator in TypeScript, attaches it to a disabled
+  observation rule and a disabled trace rule, replaces its code with the
+  Python version (version 2), lists the versions, the project's trace rules
+  and the latest code-evaluator executions (environment
+  `langfuse-code-eval`), and asks whether to delete everything (in a
+  terminal; without one it deletes without asking).
+
 ## [0.14.0] - 2026-12-08
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on the evening of
