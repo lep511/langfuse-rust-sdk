@@ -856,7 +856,7 @@ Deleted evaluator <evaluator id>
 Prompt management end to end: creates a text prompt and a chat prompt (with a
 message placeholder), fetches by label, fetches through the client-side cache
 with a fallback, compiles variables and placeholders, and lists the project's
-prompts.
+prompts with their latest and production versions.
 
 ```sh
 cargo run --example prompts
@@ -870,7 +870,9 @@ cargo run --example prompts
   `prompts.get_with_params` → `GET /api/public/v2/prompts/{name}`,
   `prompts.get_cached` (cache TTL 60 s by default, stale entries are served
   while a background task refreshes them), `Prompt::variables`, `compile`,
-  `compile_with_placeholders`, `prompts.list`.
+  `compile_with_placeholders`, `prompts.list_v3` →
+  `GET /api/public/v3/prompts` (cursor pagination; the v2 list,
+  `prompts.list`, is deprecated by the API).
 - **Docs:** [Prompt management](https://langfuse.com/docs/prompt-management/get-started),
   [Caching](https://langfuse.com/docs/prompt-management/features/caching),
   [Message placeholders](https://langfuse.com/docs/prompt-management/features/message-placeholders)
@@ -968,7 +970,8 @@ Extracted frontmatter:
 ### `manage_models`
 
 Registers a custom model definition with prices ($3 and $12 per million
-tokens), lists the model definitions and deletes the new one. Langfuse matches
+tokens), lists the model definitions the project sees with their owner
+(`scope`), lists only the project's own, and deletes the new one. Langfuse matches
 the model name of each generation against the definitions' `match_pattern` to
 compute its cost.
 
@@ -978,11 +981,14 @@ cargo run --example manage_models
 
 - **Source:** [`examples/manage_models.rs`](https://github.com/lep511/langfuse-rust-sdk/blob/main/examples/manage_models.rs)
 - **Data:** writes the model `my-fine-tuned-llm` and deletes it at the end.
-- **Calls:** `models.create` → `POST /api/public/models`, `models.list`,
+- **Calls:** `models.create` → `POST /api/public/models`, `models.list`
+  (with `ListModelsParams::scope` the second time),
   `models.delete` → `DELETE /api/public/models/{id}`.
-- **Good to know:** prices are USD per unit (per token here). Custom
-  definitions take priority over the ones Langfuse maintains and apply only to
-  generations ingested afterwards.
+- **Good to know:** prices are USD per unit (per token here). Project
+  definitions take priority over organization definitions (see
+  [`organization_admin`](#organization_admin)), which take priority over the
+  ones Langfuse maintains; a definition applies only to generations ingested
+  afterwards.
 - **Docs:** [Token and cost tracking](https://langfuse.com/docs/observability/features/token-and-cost-tracking)
 
 ```text
@@ -992,8 +998,13 @@ Registered model: my-fine-tuned-llm (<model id>)
   Input price: Some(3e-6)
   Output price: Some(1.2e-5)
 
-All models: 20 of 205 total
+All models: 10 of 269 total
+  - babbage-002 (Some(Tokens), scope Some(Langfuse)) — <model id>
 ...
+
+Project models: 1
+  - my-fine-tuned-llm — <model id>
+
 Deleted model: <model id>
 ```
 
@@ -1087,8 +1098,9 @@ missing and exit successfully.
 ### `organization_admin`
 
 An overview of an organization: its projects with their members and roles,
-the organization members, the organization's API keys, and the blob storage
-exports with the state of their last sync.
+the organization members, the organization's API keys, its model definitions
+(prices shared by every project), and the blob storage exports with the state
+of their last sync.
 
 ```sh
 cargo run --example organization_admin
@@ -1099,7 +1111,8 @@ cargo run --example organization_admin
 - **Calls:** `organizations.get_projects` →
   `GET /api/public/organizations/projects`,
   `organizations.get_project_memberships`, `organizations.get_memberships`,
-  `organizations.get_api_keys`, `blob_storage_integrations.list` →
+  `organizations.get_api_keys`, `organization_models.list` →
+  `GET /api/public/organizations/models`, `blob_storage_integrations.list` →
   `GET /api/public/integrations/blob-storage`, `get_status`.
 - **Docs:** [SCIM and Org API](https://langfuse.com/docs/administration/scim-and-org-api),
   [Export to blob storage](https://langfuse.com/docs/api-and-data-platform/features/export-to-blob-storage)
@@ -1113,8 +1126,9 @@ This example needs an organization-scoped API key; the current key was rejected 
 ### `scim_users`
 
 Inspects the SCIM 2.0 endpoints that identity providers use to provision
-users: the service provider configuration, the resource types, and all users
-of the organization (SCIM pagination with `startIndex` and `count`).
+users and groups: the service provider configuration, the resource types, all
+users of the organization (SCIM pagination with `startIndex` and `count`) and
+all groups with their member counts.
 
 ```sh
 cargo run --example scim_users
@@ -1125,7 +1139,11 @@ cargo run --example scim_users
 - **Optional variables:** `SCIM_USER_EMAIL` looks up one user with the SCIM
   filter `userName eq "<email>"` instead of listing everyone.
 - **Calls:** `scim.get_service_provider_config`, `scim.get_resource_types`,
-  `scim.list_users` (under `/api/public/scim`).
+  `scim.list_users`, `scim.list_groups` (under `/api/public/scim`).
+- **Good to know:** the writes identity providers send are
+  `scim.replace_user` and `scim.patch_user` (membership and role; `patch_user`
+  returns `None` when it removes the user, as the server then answers 204),
+  and `create_group`, `replace_group`, `patch_group` and `delete_group`.
 - **Docs:** [SCIM and Org API](https://langfuse.com/docs/administration/scim-and-org-api)
 
 ---

@@ -154,8 +154,8 @@ LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-... cargo run --example 
 | [`list_scores`](examples/list_scores.rs) | Paginate through all scores using cursor-based pagination |
 | [`score_configs`](examples/score_configs.rs) | Create numeric and categorical score configurations |
 | [`manage_datasets`](examples/manage_datasets.rs) | Create a dataset, upsert items, fetch it with all its items, and list all datasets |
-| [`prompts`](examples/prompts.rs) | Create text and chat prompts (with a placeholder), fetch by label, and list all |
-| [`manage_models`](examples/manage_models.rs) | Register custom models with pricing, list, and delete |
+| [`prompts`](examples/prompts.rs) | Create text and chat prompts (with a placeholder), fetch by label, and list them with their latest and production versions (v3) |
+| [`manage_models`](examples/manage_models.rs) | Register custom models with pricing, list (all, then by `scope`), and delete |
 | [`skills`](examples/skills.rs) | Create a skill version with files, fetch with content, list all |
 | [`observations`](examples/observations.rs) | List the observations of the last 24 hours with a formatted table output |
 | [`otel_ingestion`](examples/otel_ingestion.rs) | Ingest an OpenTelemetry span with tags and print its URL in the UI (writes one trace) |
@@ -172,8 +172,8 @@ LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-... cargo run --example 
 | [`evaluators`](examples/evaluators.rs) | Create an LLM-as-a-judge evaluator and a disabled evaluation rule, then delete both |
 | [`prompt_labels`](examples/prompt_labels.rs) | Create prompt versions in a folder, promote one to `production`, filter, and delete |
 | [`llm_connections`](examples/llm_connections.rs) | List LLM connections; optionally upsert and delete a temporary one |
-| [`organization_admin`](examples/organization_admin.rs) | Projects, members, API keys and blob storage exports (organization key, read-only) |
-| [`scim_users`](examples/scim_users.rs) | SCIM provider config and paginated user list (organization key, read-only) |
+| [`organization_admin`](examples/organization_admin.rs) | Projects, members, API keys, organization model definitions and blob storage exports (organization key, read-only) |
+| [`scim_users`](examples/scim_users.rs) | SCIM provider config and paginated user and group lists (organization key, read-only) |
 | [`dashboards`](examples/dashboards.rs) | Build a dashboard with three widgets, pause so you can open it in the UI, then delete it (`--features unstable`) |
 | [`observe`](examples/observe.rs) | Trace an agent, a retriever, a streamed generation and a failing tool with `#[observe]`, with skills (`--features macros`, writes one trace) |
 | [`rig_tracing`](integration-tests/examples/rig_tracing.rs) | Trace a rig agent through `otel::tracing_layer` (`-p langfuse-rust-sdk-integration-tests --features tracing-layer`, needs an OpenAI-compatible endpoint, writes one trace) |

@@ -1,5 +1,6 @@
 //! Organization overview: projects with their members, organization members,
-//! organization API keys and the status of the blob storage exports.
+//! organization API keys, the organization's model definitions and the status
+//! of the blob storage exports.
 //!
 //! **Read-only:** writes no data.
 //!
@@ -17,6 +18,7 @@
 //!   cargo run --example organization_admin
 //! ```
 
+use langfuse_rust_sdk::api::organization_models::ListOrganizationModelsParams;
 use langfuse_rust_sdk::{ClientConfig, LangfuseClient, LangfuseError};
 
 fn build_client() -> Result<LangfuseClient, Box<dyn std::error::Error>> {
@@ -79,6 +81,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "  {} ({}) last used {last_used}, expires {expires}",
             key.public_key,
             key.name.as_deref().unwrap_or("unnamed"),
+        );
+    }
+
+    // Model definitions (prices) shared by every project of the
+    // organization: a project's own definition of a model wins over the
+    // organization's, which wins over the one Langfuse maintains. The list
+    // holds the organization's own by default; `scope` LANGFUSE or ALL adds
+    // the read-only Langfuse ones. `organization_models.upsert` creates or
+    // replaces one by `model_name`.
+    let models = client
+        .organization_models
+        .list(&ListOrganizationModelsParams {
+            limit: Some(20),
+            ..Default::default()
+        })
+        .await?;
+    println!(
+        "\n=== Organization model definitions ({}) ===",
+        models.meta.total_items
+    );
+    for model in &models.data {
+        println!(
+            "  {:<28} {} ({} pricing tiers, updated {})",
+            model.model_name,
+            model.match_pattern,
+            model.pricing_tiers.len(),
+            model.updated_at.format("%Y-%m-%d"),
         );
     }
 

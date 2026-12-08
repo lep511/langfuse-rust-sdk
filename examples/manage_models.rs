@@ -1,5 +1,6 @@
-//! Register a custom model definition with prices, list the project's model
-//! definitions, and delete the new one again. Langfuse uses model definitions
+//! Register a custom model definition with prices, list the model definitions
+//! the project sees (all of them, then only its own with the `scope` filter),
+//! and delete the new one again. Langfuse uses model definitions
 //! to compute the cost of generations: the model name of a generation is
 //! matched against `match_pattern`, and its usage is multiplied by the prices.
 //!
@@ -19,7 +20,7 @@
 
 use langfuse_rust_sdk::api::models::ListModelsParams;
 use langfuse_rust_sdk::models::enums::ModelUsageUnit;
-use langfuse_rust_sdk::models::models_api::CreateModelRequest;
+use langfuse_rust_sdk::models::models_api::{CreateModelRequest, ModelScope};
 use langfuse_rust_sdk::{ClientConfig, LangfuseClient};
 
 fn build_client() -> Result<LangfuseClient, Box<dyn std::error::Error>> {
@@ -57,14 +58,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("  Input price: {:?}", model.input_price);
     println!("  Output price: {:?}", model.output_price);
 
-    // The list holds the project's own definitions and the ones maintained by
-    // Langfuse (a few hundred), page by page. `scope: Some(ModelScope::Project)`
-    // would keep only the project's own definitions.
+    // Without `scope` the list holds every definition the project sees, page
+    // by page: its own, its organization's and the ones Langfuse maintains (a
+    // few hundred). Each carries its owner in `scope`; for the same model,
+    // project definitions win over organization ones, which win over
+    // Langfuse's.
     let models = client
         .models
         .list(&ListModelsParams {
             page: Some(1),
-            limit: Some(20),
+            limit: Some(10),
             ..Default::default()
         })
         .await?;
@@ -74,7 +77,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         models.meta.total_items
     );
     for m in &models.data {
-        println!("  - {} ({:?}) — {}", m.model_name, m.unit, m.id);
+        println!(
+            "  - {} ({:?}, scope {:?}) — {}",
+            m.model_name, m.unit, m.scope, m.id
+        );
+    }
+
+    // `scope` keeps one owner: here only the project's own definitions, which
+    // include the one just registered.
+    let own = client
+        .models
+        .list(&ListModelsParams {
+            scope: Some(ModelScope::Project),
+            ..Default::default()
+        })
+        .await?;
+    println!("\nProject models: {}", own.meta.total_items);
+    for m in &own.data {
+        println!("  - {} — {}", m.model_name, m.id);
     }
 
     // Clean up. Only custom definitions can be deleted, not the ones

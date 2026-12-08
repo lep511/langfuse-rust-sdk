@@ -1,7 +1,12 @@
 //! Inspect the SCIM 2.0 endpoints (`/api/public/scim`), which identity
-//! providers use to provision the users of an organization: supported
-//! features, resource types, and every organization user (SCIM pagination
-//! with `startIndex`).
+//! providers use to provision the users and groups of an organization:
+//! supported features, resource types, every organization user (SCIM
+//! pagination with `startIndex`) and every group with its member count.
+//!
+//! Identity providers also change memberships: `scim.replace_user` (`PUT`)
+//! and `scim.patch_user` (`PATCH`, a SCIM PatchOp) set a user's `active` flag
+//! and organization role, and `create_group`, `replace_group`, `patch_group`
+//! and `delete_group` manage groups. This example only reads.
 //!
 //! **Read-only:** writes no data.
 //!
@@ -19,7 +24,7 @@
 //!   cargo run --example scim_users
 //! ```
 
-use langfuse_rust_sdk::api::scim::ListScimUsersParams;
+use langfuse_rust_sdk::api::scim::{ListScimGroupsParams, ListScimUsersParams};
 use langfuse_rust_sdk::{ClientConfig, LangfuseClient, LangfuseError};
 
 const PAGE_SIZE: i64 = 50;
@@ -102,12 +107,52 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .find(|e| e.primary)
             .map(|e| e.value.as_str())
             .unwrap_or("-");
+        // `display_name` and `active` are `None` from servers that predate
+        // them; a listed user is always an active member.
+        let name = user
+            .display_name
+            .as_deref()
+            .or(user.name.formatted.as_deref())
+            .unwrap_or(primary);
         println!(
-            "  {:<36} {:<28} {} (created {})",
+            "  {:<36} {:<28} {} (active: {}, created {})",
             user.id,
             user.user_name,
-            user.name.formatted.as_deref().unwrap_or(primary),
+            name,
+            user.active.map_or("-".to_string(), |a| a.to_string()),
             user.meta.created.as_deref().unwrap_or("-"),
+        );
+    }
+
+    // Groups, with the same SCIM pagination. They are listed with their
+    // members; `excluded_attributes: Some("members")` leaves them out.
+    let mut start_index = 1;
+    let mut groups = Vec::new();
+    loop {
+        let page = client
+            .scim
+            .list_groups(&ListScimGroupsParams {
+                start_index: Some(start_index),
+                count: Some(PAGE_SIZE),
+                ..Default::default()
+            })
+            .await?;
+        let fetched = page.resources.len() as i64;
+        groups.extend(page.resources);
+        start_index += fetched;
+        if fetched == 0 || start_index > page.total_results {
+            break;
+        }
+    }
+
+    println!("\n=== Groups ({}) ===", groups.len());
+    for group in &groups {
+        println!(
+            "  {:<36} {:<28} {} members (external ID: {})",
+            group.id,
+            group.display_name,
+            group.members.as_ref().map_or(0, Vec::len),
+            group.external_id.as_deref().unwrap_or("-"),
         );
     }
 

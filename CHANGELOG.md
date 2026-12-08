@@ -4,6 +4,16 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [Unreleased]
+
+### Changed
+
+- Examples follow the 0.12 and 0.13 APIs: `prompts` lists through
+  `prompts.list_v3` (the API deprecates the v2 list), `manage_models` shows
+  each definition's `scope` and filters by it, `organization_admin` lists the
+  organization's model definitions and `scim_users` lists the SCIM groups
+  and the users' `display_name` and `active`.
+
 ## [0.13.0] - 2026-12-08
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-08.

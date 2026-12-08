@@ -20,7 +20,7 @@
 use std::sync::Arc;
 
 use langfuse_rust_sdk::api::prompts::{
-    GetPromptOptions, GetPromptParams, ListPromptsParams, PromptFallback,
+    GetPromptOptions, GetPromptParams, ListPromptsV3Params, PromptFallback,
 };
 use langfuse_rust_sdk::models::prompts::{
     ChatMessage, ChatPromptMessage, CreatePromptRequest, Prompt,
@@ -154,28 +154,37 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    // One entry per prompt name, with its versions and the labels in use
-    // (page-based pagination; `name`, `label` and `tag` filter the list).
+    // One entry per prompt name, with its latest version and the version
+    // that carries the `production` label (API v3, cursor pagination: pass
+    // `meta.cursor` back as `cursor` for the next page, or use
+    // `list_v3_pages`; `name`, `label`, `tag` and `version` filter the list).
     let list = client
         .prompts
-        .list(&ListPromptsParams {
+        .list_v3(&ListPromptsV3Params {
             limit: Some(5),
             ..Default::default()
         })
         .await?;
     println!(
-        "\nAll prompts (page 1): {} of {}",
+        "\nPrompts (first page, {}{}):",
         list.data.len(),
-        list.meta.total_items
+        if list.meta.cursor.is_some() {
+            ", more pages"
+        } else {
+            ""
+        }
     );
     for p in &list.data {
-        let versions: Vec<String> = p.versions.iter().map(|v| format!("v{v}")).collect();
+        let production = p
+            .production_version
+            .map_or_else(|| "none".to_string(), |v| format!("v{v}"));
         println!(
-            "  - {} [{}] [{:?}] ({})",
+            "  - {} [{:?}] latest v{}, production {} (tags: {})",
             p.name,
-            versions.join(", "),
             p.r#type,
-            p.labels.join(", ")
+            p.latest_version,
+            production,
+            p.tags.join(", ")
         );
     }
 
