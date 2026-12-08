@@ -42,10 +42,7 @@ impl UnstableBillableUnitsClient {
         params: &GetBillableUnitsParams,
     ) -> Result<BillableUnitsResponse, LangfuseError> {
         self.http
-            .get_with_query(
-                "/api/public/unstable/organizations/billable-units",
-                params,
-            )
+            .get_with_query("/api/public/unstable/organizations/billable-units", params)
             .await
     }
 }

@@ -6,16 +6,14 @@ use common::{json, query_pairs, test_client};
 use langfuse_rust_sdk::api::unstable_billable_units::GetBillableUnitsParams;
 use langfuse_rust_sdk::models::unstable_billable_units::BillableUnitsGranularity;
 use serde_json::json;
-use wiremock::matchers::{method, path};
 use wiremock::Mock;
+use wiremock::matchers::{method, path};
 
 #[tokio::test]
 async fn get_billable_units_sends_params_and_parses_response() {
     let (client, server) = test_client().await;
     Mock::given(method("GET"))
-        .and(path(
-            "/api/public/unstable/organizations/billable-units",
-        ))
+        .and(path("/api/public/unstable/organizations/billable-units"))
         .respond_with(json(
             200,
             json!({
@@ -60,9 +58,7 @@ async fn get_billable_units_sends_params_and_parses_response() {
 async fn get_billable_units_without_granularity() {
     let (client, server) = test_client().await;
     Mock::given(method("GET"))
-        .and(path(
-            "/api/public/unstable/organizations/billable-units",
-        ))
+        .and(path("/api/public/unstable/organizations/billable-units"))
         .respond_with(json(
             200,
             json!({
