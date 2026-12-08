@@ -5,7 +5,6 @@ edition = "2024"
 description = "The #[observe] attribute of langfuse-rust-sdk (use it through the `macros` feature of that crate)"
 license = "MIT"
 repository = "https://github.com/lep511/langfuse-rust-sdk"
-homepage = "https://github.com/lep511/langfuse-rust-sdk"
 documentation = "https://docs.rs/langfuse-rust-sdk"
 readme = "README.md"
 keywords = ["langfuse", "llm", "observability", "tracing", "macro"]
