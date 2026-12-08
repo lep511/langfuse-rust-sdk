@@ -4,6 +4,43 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [Unreleased]
+
+`api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-08.
+
+### Added
+
+- `ListModelsParams` for `models.list` and `models.list_pages`, with the new
+  `scope` filter (`ModelScope`: `PROJECT`, `ORGANIZATION` or `LANGFUSE`; every
+  visible scope when `None`).
+- `ScimUser.display_name` and `ScimUser.active` (`false` only in the response
+  to a request that removed the user). Both are `Option`s, `None` from servers
+  older than the 2026-12-08 spec.
+
+### Changed
+
+- **Breaking**: `models.list` takes `&ListModelsParams` and `models.list_pages`
+  takes `ListModelsParams` (both took `PageParams`). Replace
+  `PageParams { page, limit }` with
+  `ListModelsParams { page, limit, ..Default::default() }`.
+- **Breaking**: `scim.replace_user` returns `ScimUser`, which the API now
+  sends in full. `ScimUserSummary` is removed, as in the spec. `ScimUser.name`
+  and `emails` default to empty, so the shorter `PUT` response of older
+  servers still parses.
+- **Breaking**: `scim.patch_user` returns `Option<ScimUser>` (see Fixed).
+- The `blocking` client's `models`, `scim.replace_user` and `scim.patch_user`
+  change in the same way.
+
+### Fixed
+
+- `scim.patch_user` with `active: false` returned
+  `LangfuseError::Serialization` even though it removed the user: the server
+  answers that request with 204 No Content. It now returns `Ok(None)`. Servers
+  older than the 2026-12-08 spec still return `Some(user)`.
+- The doc of `scim.patch_user` describes the PatchOps the server acts on
+  (`add` and `replace` of `active` and `roles`, with a `path` or a pathless
+  value; `remove` is ignored).
+
 ## [0.12.0] - 2026-12-08
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-04.

@@ -253,7 +253,9 @@ A schema can be used in requests, in responses or in both: find it in
    `delete_with_body_response`. 204 or ignored body: `post_no_response`,
    `post_no_response_with_headers`, `patch_no_content`, `delete_no_content`,
    `delete_no_content_with_query`, `delete_with_body`. The JSON helpers
-   deserialize every 2xx body, so they fail on an empty 204 response.
+   deserialize every 2xx body, so they fail on an empty 204 response. JSON
+   body or 204 (the method returns an `Option`): `patch_optional`, used by
+   `scim.patch_user`.
 3. **Models** in `src/models/<resource>.rs` (conventions below); query-param
    structs live next to the client in `src/api/`.
 4. **Pagination.** A list method returning `Paginated` / `CursorPaginated`

@@ -9,7 +9,7 @@ use crate::http::{HttpClient, encode_path_segment};
 use crate::models::scim::{
     CreateScimUserRequest, ReplaceScimUserRequest, ResourceTypesResponse, SchemasResponse,
     ScimGroup, ScimGroupRequest, ScimGroupsListResponse, ScimPatchRequest, ScimUser,
-    ScimUserSummary, ScimUsersListResponse, ServiceProviderConfig,
+    ScimUsersListResponse, ServiceProviderConfig,
 };
 
 const BASE: &str = "/api/public/scim";
@@ -105,21 +105,35 @@ impl ScimClient {
 
     /// `PUT /api/public/scim/Users/{userId}`: sets the user's organization
     /// membership (`active`) and role.
+    ///
+    /// The response's [`ScimUser::active`] is `Some(false)` when the request
+    /// removed the user from the organization.
     pub async fn replace_user(
         &self,
         user_id: &str,
         req: &ReplaceScimUserRequest,
-    ) -> Result<ScimUserSummary, LangfuseError> {
+    ) -> Result<ScimUser, LangfuseError> {
         self.http.put(&user_path(user_id), req).await
     }
 
-    /// `PATCH /api/public/scim/Users/{userId}`
+    /// `PATCH /api/public/scim/Users/{userId}`: updates the user's
+    /// organization membership with a SCIM PatchOp.
+    ///
+    /// The server acts on `active` and `roles` in `add` or `replace`
+    /// operations, set with a `path` or a pathless object `value`; it ignores
+    /// other attributes and `remove` operations. `active: true` adds the user
+    /// to the organization (with the `NONE` role if they are not a member
+    /// yet) and `roles` sets the organization role.
+    ///
+    /// Returns `None` when the request removed the user (`active: false`):
+    /// the server then answers 204 No Content. Servers older than the
+    /// 2026-12-08 spec return the user instead.
     pub async fn patch_user(
         &self,
         user_id: &str,
         req: &ScimPatchRequest,
-    ) -> Result<ScimUser, LangfuseError> {
-        self.http.patch(&user_path(user_id), req).await
+    ) -> Result<Option<ScimUser>, LangfuseError> {
+        self.http.patch_optional(&user_path(user_id), req).await
     }
 
     /// `DELETE /api/public/scim/Users/{userId}`: removes the user from the

@@ -661,8 +661,9 @@ pub mod models {
     use crate::blocking::{BlockingPages, Runtime};
     use crate::error::LangfuseError;
     use crate::http::{HttpClient, encode_path_segment};
-    use crate::models::models_api::{CreateModelRequest, Model};
-    use crate::pagination::{PageParams, Pages, Paginated, paginate_pages};
+    use crate::models::models_api::{CreateModelRequest, Model, ModelScope};
+    use crate::pagination::{Pages, Paginated, impl_page_query, paginate_pages};
+    use serde::Serialize;
     use std::sync::Arc;
 
     /// Blocking version of [`ModelsClient`](crate::api::models::ModelsClient).
@@ -681,7 +682,7 @@ pub mod models {
     impl ModelsClient {
         crate::blocking::blocking_methods! {
             /// Blocking [`list`](crate::api::models::ModelsClient::list).
-            fn list(&self, params: &PageParams) -> Result<Paginated<Model>, LangfuseError>;
+            fn list(&self, params: &ListModelsParams) -> Result<Paginated<Model>, LangfuseError>;
             /// Blocking [`create`](crate::api::models::ModelsClient::create).
             fn create(&self, req: &CreateModelRequest) -> Result<Model, LangfuseError>;
             /// Blocking [`get`](crate::api::models::ModelsClient::get).
@@ -693,7 +694,7 @@ pub mod models {
         }
 
         /// Blocking [`list_pages`](crate::api::models::ModelsClient::list_pages): an iterator over the pages.
-        pub fn list_pages(&self, params: PageParams) -> BlockingPages<'_, Paginated<Model>> {
+        pub fn list_pages(&self, params: ListModelsParams) -> BlockingPages<'_, Paginated<Model>> {
             BlockingPages::new(self.inner.list_pages(params), &self.runtime)
         }
     }
@@ -1007,7 +1008,7 @@ pub mod scim {
     use crate::models::scim::{
         CreateScimUserRequest, ReplaceScimUserRequest, ResourceTypesResponse, SchemasResponse,
         ScimGroup, ScimGroupRequest, ScimGroupsListResponse, ScimPatchRequest, ScimUser,
-        ScimUserSummary, ScimUsersListResponse, ServiceProviderConfig,
+        ScimUsersListResponse, ServiceProviderConfig,
     };
     use serde::Serialize;
     use std::sync::Arc;
@@ -1040,9 +1041,9 @@ pub mod scim {
             /// Blocking [`get_user`](crate::api::scim::ScimClient::get_user).
             fn get_user(&self, user_id: &str) -> Result<ScimUser, LangfuseError>;
             /// Blocking [`replace_user`](crate::api::scim::ScimClient::replace_user).
-            fn replace_user(&self, user_id: &str, req: &ReplaceScimUserRequest) -> Result<ScimUserSummary, LangfuseError>;
+            fn replace_user(&self, user_id: &str, req: &ReplaceScimUserRequest) -> Result<ScimUser, LangfuseError>;
             /// Blocking [`patch_user`](crate::api::scim::ScimClient::patch_user).
-            fn patch_user(&self, user_id: &str, req: &ScimPatchRequest) -> Result<ScimUser, LangfuseError>;
+            fn patch_user(&self, user_id: &str, req: &ScimPatchRequest) -> Result<Option<ScimUser>, LangfuseError>;
             /// Blocking [`delete_user`](crate::api::scim::ScimClient::delete_user).
             fn delete_user(&self, user_id: &str) -> Result<(), LangfuseError>;
             /// Blocking [`list_groups`](crate::api::scim::ScimClient::list_groups).

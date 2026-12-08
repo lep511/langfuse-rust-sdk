@@ -17,9 +17,9 @@
 //!   cargo run --example manage_models
 //! ```
 
+use langfuse_rust_sdk::api::models::ListModelsParams;
 use langfuse_rust_sdk::models::enums::ModelUsageUnit;
 use langfuse_rust_sdk::models::models_api::CreateModelRequest;
-use langfuse_rust_sdk::pagination::PageParams;
 use langfuse_rust_sdk::{ClientConfig, LangfuseClient};
 
 fn build_client() -> Result<LangfuseClient, Box<dyn std::error::Error>> {
@@ -58,12 +58,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("  Output price: {:?}", model.output_price);
 
     // The list holds the project's own definitions and the ones maintained by
-    // Langfuse (a few hundred), page by page.
+    // Langfuse (a few hundred), page by page. `scope: Some(ModelScope::Project)`
+    // would keep only the project's own definitions.
     let models = client
         .models
-        .list(&PageParams {
+        .list(&ListModelsParams {
             page: Some(1),
             limit: Some(20),
+            ..Default::default()
         })
         .await?;
     println!(

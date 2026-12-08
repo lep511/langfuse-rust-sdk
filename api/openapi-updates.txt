@@ -281,3 +281,25 @@ Changed (46)
   ~ unstableTopicList.window: description added
 
 Operations: 121 -> 134 (22 unstable), schemas: 334 -> 385
+
+==============================================================================
+2026-12-08 11:39:52 +0000
+Source: https://cloud.langfuse.com/generated/api/openapi.yml
+Target: api/openapi.yml
+==============================================================================
+
+New parameters (1)
+  + GET /api/public/models: query parameter `scope` (ModelScope, nullable, optional)
+
+New properties (2)
+  + ScimUser.displayName: string, nullable
+  + ScimUser.active: boolean, required
+
+Removed (1)
+  - schema ScimUserSummary
+
+Changed (2)
+  ~ PUT /api/public/scim/Users/{userId} response 200: $ref "#/components/schemas/ScimUserSummary" -> "#/components/schemas/ScimUser"
+  ~ PATCH /api/public/scim/Users/{userId}: description changed
+
+Operations: 134 (22 unstable), schemas: 385 -> 384

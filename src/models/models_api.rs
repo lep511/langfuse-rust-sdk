@@ -43,7 +43,9 @@ pub struct Model {
 }
 
 wire_enum!(
-    /// Owner of a model definition (spec `ModelScope`).
+    /// Owner of a model definition (spec `ModelScope`). Project definitions
+    /// take precedence over organization definitions, which take precedence
+    /// over Langfuse definitions.
     ModelScope, "SCREAMING_SNAKE_CASE", {
     /// Defined in the project.
     Project,

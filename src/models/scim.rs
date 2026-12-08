@@ -117,13 +117,29 @@ pub struct ScimUsersListResponse {
     pub resources: Vec<ScimUser>,
 }
 
+/// A SCIM user (spec `ScimUser`), also returned by
+/// [`replace_user`](crate::api::scim::ScimClient::replace_user) and
+/// [`patch_user`](crate::api::scim::ScimClient::patch_user).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScimUser {
     pub schemas: Vec<String>,
     pub id: String,
     pub user_name: String,
+    /// The user's name; `None` when the user has none, and from servers older
+    /// than the 2026-12-08 spec.
+    #[serde(default)]
+    pub display_name: Option<String>,
+    /// `true` for an organization member; `false` only in the response to a
+    /// request that deactivated the user. `None` from servers older than the
+    /// 2026-12-08 spec.
+    #[serde(default)]
+    pub active: Option<bool>,
+    /// Empty in the `PUT` response of servers older than the 2026-12-08 spec.
+    #[serde(default)]
     pub name: ScimName,
+    /// Empty in the `PUT` response of servers older than the 2026-12-08 spec.
+    #[serde(default)]
     pub emails: Vec<ScimEmail>,
     pub meta: UserMeta,
 }
@@ -166,16 +182,6 @@ pub struct CreateScimUserRequest {
     /// Deprecated and ignored by the server; accepted for identity-provider compatibility.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub password: Option<String>,
-}
-
-/// Response of `PUT /api/public/scim/Users/{userId}` (spec `ScimUserSummary`).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ScimUserSummary {
-    pub schemas: Vec<String>,
-    pub id: String,
-    pub user_name: String,
-    pub meta: UserMeta,
 }
 
 /// Body of `PUT /api/public/scim/Users/{userId}`: the user's organization

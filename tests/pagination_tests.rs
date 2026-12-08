@@ -8,6 +8,7 @@ use langfuse_rust_sdk::api::annotation_queues::ListQueueItemsParams;
 use langfuse_rust_sdk::api::comments::ListCommentsParams;
 use langfuse_rust_sdk::api::dataset_items::ListDatasetItemsParams;
 use langfuse_rust_sdk::api::experiments::{ListExperimentItemsParams, ListExperimentsParams};
+use langfuse_rust_sdk::api::models::ListModelsParams;
 use langfuse_rust_sdk::api::observations::ListObservationsParams;
 use langfuse_rust_sdk::api::organization_models::ListOrganizationModelsParams;
 use langfuse_rust_sdk::api::prompts::{ListPromptsParams, ListPromptsV3Params};
@@ -429,7 +430,7 @@ async fn every_page_based_method_paginates() {
     )
     .await;
     assert_two_pages(c.datasets.list_pages(PageParams::default())).await;
-    assert_two_pages(c.models.list_pages(PageParams::default())).await;
+    assert_two_pages(c.models.list_pages(ListModelsParams::default())).await;
     assert_two_pages(
         c.organization_models
             .list_pages(ListOrganizationModelsParams::default()),

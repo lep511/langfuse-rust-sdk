@@ -493,6 +493,30 @@ impl HttpClient {
         .await
     }
 
+    /// Send a PATCH request with a JSON body; deserializes the JSON response,
+    /// or returns `None` when a 2xx response has no body (204).
+    pub(crate) async fn patch_optional<T: DeserializeOwned, B: Serialize>(
+        &self,
+        path: &str,
+        body: &B,
+    ) -> Result<Option<T>, LangfuseError> {
+        let bytes = self
+            .execute(
+                Method::PATCH,
+                path,
+                Some(body),
+                None::<&()>,
+                CallOptions::default(),
+            )
+            .await?;
+        if bytes.trim_ascii().is_empty() {
+            return Ok(None);
+        }
+        serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(LangfuseError::Serialization)
+    }
+
     /// PUT with a JSON body and query parameters; deserializes the JSON response.
     pub(crate) async fn put_with_query<T: DeserializeOwned, B: Serialize, Q: Serialize>(
         &self,

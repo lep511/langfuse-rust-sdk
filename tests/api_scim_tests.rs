@@ -17,6 +17,8 @@ fn user_json() -> Value {
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "id": "u-1",
         "userName": "ada@example.com",
+        "displayName": "Ada Lovelace",
+        "active": true,
         "name": {"formatted": "Ada Lovelace"},
         "emails": [{"primary": true, "value": "ada@example.com", "type": "work"}],
         "meta": {"resourceType": "User", "created": "2024-06-15T10:30:00Z", "lastModified": null}
@@ -233,7 +235,7 @@ fn group_json() -> Value {
 }
 
 #[tokio::test]
-async fn replace_and_patch_user() {
+async fn replace_user_returns_the_user() {
     let (client, server) = test_client().await;
     Mock::given(method("PUT"))
         .and(path(format!("{BASE}/Users/u-1")))
@@ -242,29 +244,32 @@ async fn replace_and_patch_user() {
             "active": true,
             "roles": ["ADMIN"]
         })))
+        .respond_with(json(200, user_json()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path(format!("{BASE}/Users/u-2")))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+            "active": false
+        })))
         .respond_with(json(
             200,
             json!({
                 "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-                "id": "u-1", "userName": "ada@example.com",
-                "meta": {"resourceType": "User", "created": null, "lastModified": null}
+                "id": "u-2", "userName": "bob@example.com",
+                "name": {"formatted": null},
+                "emails": [{"primary": true, "value": "bob@example.com", "type": "work"}],
+                "active": false,
+                "meta": {"resourceType": "User"}
             }),
         ))
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("PATCH"))
-        .and(path(format!("{BASE}/Users/u-1")))
-        .and(body_json(json!({
-            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-            "Operations": [{"op": "replace", "path": "active", "value": false}]
-        })))
-        .respond_with(json(200, user_json()))
-        .expect(1)
-        .mount(&server)
-        .await;
 
-    let summary = client
+    let user = client
         .scim
         .replace_user(
             "u-1",
@@ -276,7 +281,105 @@ async fn replace_and_patch_user() {
         )
         .await
         .unwrap();
-    assert_eq!(summary.user_name, "ada@example.com");
+    assert_eq!(user.user_name, "ada@example.com");
+    assert_eq!(user.display_name.as_deref(), Some("Ada Lovelace"));
+    assert_eq!(user.active, Some(true));
+    assert_eq!(user.name.formatted.as_deref(), Some("Ada Lovelace"));
+    assert_eq!(user.emails[0].value, "ada@example.com");
+
+    let removed = client
+        .scim
+        .replace_user(
+            "u-2",
+            &ReplaceScimUserRequest {
+                active: Some(false),
+                ..ReplaceScimUserRequest::new()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(removed.active, Some(false));
+    assert_eq!(removed.display_name, None);
+    assert_eq!(removed.name.formatted, None);
+}
+
+/// Servers older than the 2026-12-08 spec answer `PUT` without `name`,
+/// `emails`, `displayName` and `active`.
+#[tokio::test]
+async fn replace_user_parses_the_summary_of_older_servers() {
+    let (client, server) = test_client().await;
+    Mock::given(method("PUT"))
+        .and(path(format!("{BASE}/Users/u-1")))
+        .respond_with(json(
+            200,
+            json!({
+                "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+                "id": "u-1", "userName": "ada@example.com",
+                "meta": {"resourceType": "User", "created": null, "lastModified": null}
+            }),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let user = client
+        .scim
+        .replace_user("u-1", &ReplaceScimUserRequest::new())
+        .await
+        .unwrap();
+    assert_eq!(user.user_name, "ada@example.com");
+    assert_eq!(user.active, None);
+    assert_eq!(user.display_name, None);
+    assert_eq!(user.name.formatted, None);
+    assert!(user.emails.is_empty());
+}
+
+#[tokio::test]
+async fn patch_user_sets_the_role_and_returns_the_user() {
+    let (client, server) = test_client().await;
+    Mock::given(method("PATCH"))
+        .and(path(format!("{BASE}/Users/u-1")))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "replace", "path": "roles", "value": ["MEMBER"]}]
+        })))
+        .respond_with(json(200, user_json()))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let user = client
+        .scim
+        .patch_user(
+            "u-1",
+            &ScimPatchRequest::new(vec![ScimPatchOperation {
+                op: "replace".into(),
+                path: Some("roles".into()),
+                value: Some(json!(["MEMBER"])),
+            }]),
+        )
+        .await
+        .unwrap()
+        .expect("a 200 response carries the user");
+    assert_eq!(user.id, "u-1");
+    assert_eq!(user.active, Some(true));
+}
+
+/// `active: false` removes the user, and the server answers 204 No Content.
+#[tokio::test]
+async fn patch_user_deactivation_returns_none_on_204() {
+    let (client, server) = test_client().await;
+    Mock::given(method("PATCH"))
+        .and(path(format!("{BASE}/Users/u-1")))
+        .and(body_json(json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "replace", "path": "active", "value": false}]
+        })))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+
     let user = client
         .scim
         .patch_user(
@@ -289,7 +392,7 @@ async fn replace_and_patch_user() {
         )
         .await
         .unwrap();
-    assert_eq!(user.id, "u-1");
+    assert!(user.is_none());
 }
 
 #[tokio::test]

@@ -152,8 +152,8 @@ replaced by the topic-map operations and `topics/{topicStableId}` below.
 | 127 | Scim | `scim_replaceGroup` | `PUT /api/public/scim/Groups/{groupId}` | `scim.replace_group` | `api_scim_tests::create_get_replace_patch_delete_group` |
 | 128 | Scim | `scim_patchGroup` | `PATCH /api/public/scim/Groups/{groupId}` | `scim.patch_group` | `api_scim_tests::create_get_replace_patch_delete_group` |
 | 129 | Scim | `scim_deleteGroup` | `DELETE /api/public/scim/Groups/{groupId}` | `scim.delete_group` | `api_scim_tests::create_get_replace_patch_delete_group` |
-| 130 | Scim | `scim_replaceUser` | `PUT /api/public/scim/Users/{userId}` | `scim.replace_user` | `api_scim_tests::replace_and_patch_user` |
-| 131 | Scim | `scim_patchUser` | `PATCH /api/public/scim/Users/{userId}` | `scim.patch_user` | `api_scim_tests::replace_and_patch_user` |
+| 130 | Scim | `scim_replaceUser` | `PUT /api/public/scim/Users/{userId}` | `scim.replace_user` | `api_scim_tests::replace_user_returns_the_user` |
+| 131 | Scim | `scim_patchUser` | `PATCH /api/public/scim/Users/{userId}` | `scim.patch_user` | `api_scim_tests::patch_user_deactivation_returns_none_on_204` |
 | 132 | UnstableTopics | `unstable_topics_listMaps` | `GET /api/public/unstable/topic-maps` | `unstable_topics.list_maps` | `api_unstable_topics_tests::list_maps_with_kind_and_get_map` |
 | 133 | UnstableTopics | `unstable_topics_getMap` | `GET /api/public/unstable/topic-maps/{mapId}` | `unstable_topics.get_map` | `api_unstable_topics_tests::list_maps_with_kind_and_get_map` |
 | 134 | UnstableTopics | `unstable_topics_get` | `GET /api/public/unstable/topics/{topicStableId}` | `unstable_topics.get` | `api_unstable_topics_tests::get_topic_flattens_topic_fields` |
