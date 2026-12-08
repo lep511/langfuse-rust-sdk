@@ -303,3 +303,49 @@ Changed (2)
   ~ PATCH /api/public/scim/Users/{userId}: description changed
 
 Operations: 134 (22 unstable), schemas: 385 -> 384
+
+==============================================================================
+2026-12-08 12:34:58 +0000
+Source: https://cloud.langfuse.com/generated/api/openapi.yml
+Target: api/openapi.yml
+==============================================================================
+
+New parameters (1)
+  + GET /api/public/v2/evaluation-rules: query parameter `target` (string, nullable, optional)
+
+New schemas (1)
+  + EvaluationRuleTarget: enum observation, trace
+
+New properties (2)
+  + EvaluationRule.target: string, nullable
+  + CreateEvaluationRuleRequest.target: EvaluationRuleTarget, nullable
+
+New enum values (2)
+  + PromptVariableMappingSource: threads
+  + EvaluationRuleStringFilterOperator: is not empty
+
+Changed (22)
+  ~ POST /api/public/v2/evaluation-rules: description changed
+  ~ GET /api/public/v2/evaluation-rules: description changed
+  ~ GET /api/public/v2/evaluation-rules/{evaluationRuleId}: description changed
+  ~ PATCH /api/public/v2/evaluation-rules/{evaluationRuleId}: description changed
+  ~ DELETE /api/public/v2/evaluation-rules/{evaluationRuleId}: description changed
+  ~ POST /api/public/v2/evaluators: description changed
+  ~ PromptVariableMappingSource: description changed
+  ~ PromptVariableMappingInput: description changed
+  ~ PromptVariableMappingInput.source: description changed
+  ~ PromptVariableMappingInput.jsonPath: description changed
+  ~ EvaluationRuleFilter: description changed
+  ~ EvaluationRule: description changed
+  ~ EvaluationRule.sampling: description changed
+  ~ CreateEvaluationRuleRequest.sampling: description changed
+  ~ CreateEvaluationRuleRequest.filter: description changed
+  ~ UpdateEvaluationRuleRequest.sampling: description changed
+  ~ UpdateEvaluationRuleRequest.filter: description changed
+  ~ DecisionModelEvaluatorVersion.variableMapping: description changed
+  ~ EvaluatorBase.evaluationRuleAssignments: description changed
+  ~ DecisionModelEvaluator.variableMapping: description changed
+  ~ CreateDecisionModelEvaluatorRequest.variableMapping: description changed
+  ~ UpdateDecisionModelEvaluatorRequest.variableMapping: description changed
+
+Operations: 134 (22 unstable), schemas: 384 -> 385

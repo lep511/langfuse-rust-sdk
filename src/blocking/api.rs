@@ -265,7 +265,8 @@ pub mod evaluation_rules {
         CreateEvaluationRuleRequest, DeletedEvaluationRule, EvaluationRule,
         UpdateEvaluationRuleRequest,
     };
-    use crate::pagination::{CursorPaginated, CursorParams, Pages, paginate_cursor};
+    use crate::pagination::{CursorPaginated, Pages, impl_cursor_query, paginate_cursor};
+    use serde::Serialize;
     use std::sync::Arc;
 
     /// Blocking version of [`EvaluationRulesClient`](crate::api::evaluation_rules::EvaluationRulesClient).
@@ -287,7 +288,7 @@ pub mod evaluation_rules {
             /// Blocking [`create`](crate::api::evaluation_rules::EvaluationRulesClient::create).
             fn create(&self, req: &CreateEvaluationRuleRequest) -> Result<EvaluationRule, LangfuseError>;
             /// Blocking [`list`](crate::api::evaluation_rules::EvaluationRulesClient::list).
-            fn list(&self, params: &CursorParams) -> Result<CursorPaginated<EvaluationRule>, LangfuseError>;
+            fn list(&self, params: &ListEvaluationRulesParams) -> Result<CursorPaginated<EvaluationRule>, LangfuseError>;
             /// Blocking [`get`](crate::api::evaluation_rules::EvaluationRulesClient::get).
             fn get(&self, rule_id: &str) -> Result<EvaluationRule, LangfuseError>;
             /// Blocking [`update`](crate::api::evaluation_rules::EvaluationRulesClient::update).
@@ -299,7 +300,7 @@ pub mod evaluation_rules {
         /// Blocking [`list_pages`](crate::api::evaluation_rules::EvaluationRulesClient::list_pages): an iterator over the pages.
         pub fn list_pages(
             &self,
-            params: CursorParams,
+            params: ListEvaluationRulesParams,
         ) -> BlockingPages<'_, CursorPaginated<EvaluationRule>> {
             BlockingPages::new(self.inner.list_pages(params), &self.runtime)
         }

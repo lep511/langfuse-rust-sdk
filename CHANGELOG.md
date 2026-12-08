@@ -6,8 +6,40 @@ All notable changes to this crate are documented here. The format follows
 
 ## [Unreleased]
 
+`api/openapi.yml` follows the spec served by Langfuse Cloud on the evening of
+2026-12-08: trace-level evaluation rules.
+
+### Added
+
+- Trace evaluation rules: `CreateEvaluationRuleRequest.target`
+  (`EvaluationRuleTarget`: `Observation`, the default when `None`, or
+  `Trace`, which evaluates the messages of each matching trace). The target
+  cannot be changed after creation, so `UpdateEvaluationRuleRequest` has no
+  `target`.
+- `EvaluationRule.target`: `observation`, `trace`, `legacy_trace` or
+  `legacy_dataset` (`None` from servers older than this spec).
+- `ListEvaluationRulesParams` for `evaluation_rules.list` and
+  `evaluation_rules.list_pages`, with the new `target` filter.
+- `PromptVariableMappingSource::Threads` (`threads`): the trace messages,
+  the only source trace rules read and one observation rules reject.
+- `StringFilterOperator::IsNotEmpty` (`is not empty`).
+- Docs of `CreateEvaluationRuleRequest` and `EvaluationRuleFilter` list what
+  trace rules accept: their filter columns, no negated operators, and a
+  `threads` mapping for every `llm_as_judge` and `decision_model` evaluator.
+
 ### Changed
 
+- **Breaking**: `evaluation_rules.list` takes `&ListEvaluationRulesParams`
+  and `evaluation_rules.list_pages` takes `ListEvaluationRulesParams` (both
+  took `CursorParams`). Replace `CursorParams { cursor, limit }` with
+  `ListEvaluationRulesParams { cursor, limit, ..Default::default() }`. The
+  `blocking` client changes in the same way.
+- **Breaking**: struct literals of `CreateEvaluationRuleRequest` need the new
+  `target` field (`target: None` keeps the previous behaviour), and those of
+  `EvaluationRule` need `target`.
+- The `evaluators` example creates its rule with an explicit
+  `EvaluationRuleTarget::Observation`, prints the rule's target and lists the
+  project's observation rules with the `target` filter.
 - Examples follow the 0.12 and 0.13 APIs: `prompts` lists through
   `prompts.list_v3` (the API deprecates the v2 list), `manage_models` shows
   each definition's `scope` and filters by it, `organization_admin` lists the

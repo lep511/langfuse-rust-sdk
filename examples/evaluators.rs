@@ -25,12 +25,13 @@
 //!   cargo run --example evaluators
 //! ```
 
+use langfuse_rust_sdk::api::evaluation_rules::ListEvaluationRulesParams;
 use langfuse_rust_sdk::models::evaluation_common::{
     PromptVariableMappingInput, PromptVariableMappingSource, PublicApiError,
 };
 use langfuse_rust_sdk::models::evaluation_rules::{
     CreateEvaluationRuleRequest, EvaluationRuleEvaluatorAssignmentInput, EvaluationRuleFilter,
-    OptionsFilterOperator,
+    EvaluationRuleTarget, OptionsFilterOperator,
 };
 use langfuse_rust_sdk::models::evaluators::{
     CreateEvaluatorRequest, EvaluatorChatMessage, EvaluatorChatMessageRole,
@@ -140,11 +141,15 @@ async fn main() -> Result<(), BoxError> {
         // 2. Evaluation rule: what to score. Generations of the `production`
         //    environment, 10 % of them. Created disabled, so nothing runs.
         //    An enabled rule evaluates live observations as they arrive.
+        //    `Observation` is the default target; a `Trace` rule would score
+        //    whole conversations through the `threads` mapping source. The
+        //    target cannot be changed after creation.
         let rule = client
             .evaluation_rules
             .create(&CreateEvaluationRuleRequest {
                 name: "rust-sdk-example production generations".into(),
                 enabled: false,
+                target: Some(EvaluationRuleTarget::Observation),
                 sampling: Some(0.1),
                 filter: Some(vec![
                     EvaluationRuleFilter::StringOptions {
@@ -166,8 +171,11 @@ async fn main() -> Result<(), BoxError> {
             .await?;
         rule_id = Some(rule.id.clone());
         println!(
-            "Created rule '{}' (enabled: {}, sampling: {})",
-            rule.name, rule.enabled, rule.sampling
+            "Created rule '{}' (target: {}, enabled: {}, sampling: {})",
+            rule.name,
+            rule.target.as_deref().unwrap_or("-"),
+            rule.enabled,
+            rule.sampling
         );
         for f in &rule.filter {
             println!(
@@ -203,15 +211,18 @@ async fn main() -> Result<(), BoxError> {
             .await?;
         println!("Evaluator versions: {}", versions.data.len());
 
+        // List the project's observation rules: `target` also takes `trace`,
+        // `legacy_trace` and `legacy_dataset`; `None` lists every rule.
         let rules = client
             .evaluation_rules
-            .list(&CursorParams {
-                cursor: None,
+            .list(&ListEvaluationRulesParams {
                 limit: Some(10),
+                target: Some("observation".into()),
+                ..Default::default()
             })
             .await?;
         println!(
-            "Evaluation rules in the project (first page): {}",
+            "Observation rules in the project (first page): {}",
             rules.data.len()
         );
         Ok::<(), BoxError>(())

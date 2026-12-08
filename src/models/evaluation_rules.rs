@@ -7,8 +7,8 @@ use super::evaluation_common::{
     Creator, EvaluationRuleReadFilter, PromptVariableMapping, PromptVariableMappingInput,
 };
 
-/// A live evaluation rule: which observations are scored, by which evaluators,
-/// how often, and how prompt variables are populated.
+/// A live evaluation rule: which observations or traces are scored, by which
+/// evaluators, how often, and how prompt variables are populated.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EvaluationRule {
@@ -16,7 +16,19 @@ pub struct EvaluationRule {
     pub name: String,
     pub created_by: Option<Creator>,
     pub enabled: bool,
-    /// Fraction of matching observations evaluated, between 0 and 1.
+    /// What the rule evaluates:
+    /// - `observation`: each matching observation, including experiment observations;
+    /// - `trace`: the messages of each matching trace, read through the
+    ///   [`Threads`](super::evaluation_common::PromptVariableMappingSource::Threads)
+    ///   mapping source;
+    /// - `legacy_trace` and `legacy_dataset`: legacy rules, read-only apart from
+    ///   deactivation and deletion.
+    ///
+    /// `None` from servers older than the 2026-12-08 spec, which only have
+    /// observation rules besides the legacy ones.
+    pub target: Option<String>,
+    /// Fraction of matching observations (traces for trace rules) evaluated,
+    /// between 0 and 1.
     pub sampling: f64,
     pub filter: Vec<EvaluationRuleReadFilter>,
     pub evaluator_assignments: Vec<EvaluatorAssignment>,
@@ -42,22 +54,51 @@ pub struct EvaluationRuleEvaluatorAssignmentInput {
 }
 
 /// Body of `POST /api/public/v2/evaluation-rules`.
+///
+/// Trace rules ([`EvaluationRuleTarget::Trace`]) accept only some filter
+/// columns and operators (see [`EvaluationRuleFilter`]), and each of their
+/// `llm_as_judge` and `decision_model` evaluators must read only the
+/// [`Threads`](super::evaluation_common::PromptVariableMappingSource::Threads)
+/// source, through the evaluator's default mapping or a rule-specific
+/// `variable_mapping`: Langfuse does not fill one in. Observation rules reject
+/// `threads` mappings. Both mistakes are rejected with 400. Deployments running
+/// `LANGFUSE_MIGRATION_V4_WRITE_MODE=legacy` answer 403 to a trace rule.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateEvaluationRuleRequest {
     pub name: String,
     /// An enabled rule needs at least one evaluator assignment.
     pub enabled: bool,
-    /// Omit to evaluate every matching observation.
+    /// What the rule evaluates. Omit for an observation rule. Cannot be
+    /// changed after creation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<EvaluationRuleTarget>,
+    /// Omit to evaluate every matching observation (or trace, for trace rules).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampling: Option<f64>,
-    /// Omit to match every incoming observation.
+    /// Omit to match every incoming observation (or trace, for trace rules).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub filter: Option<Vec<EvaluationRuleFilter>>,
     pub evaluator_assignments: Vec<EvaluationRuleEvaluatorAssignmentInput>,
 }
 
+/// What a new evaluation rule evaluates ([`CreateEvaluationRuleRequest::target`]).
+/// Legacy rules cannot be created, so this is narrower than
+/// [`EvaluationRule::target`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EvaluationRuleTarget {
+    /// Each matching observation, including experiment observations (the default).
+    Observation,
+    /// The messages of each matching trace, read through the
+    /// [`Threads`](super::evaluation_common::PromptVariableMappingSource::Threads)
+    /// mapping source. The rule evaluates a whole trace when one of its
+    /// observations satisfies every filter.
+    Trace,
+}
+
 /// Body of `PATCH /api/public/v2/evaluation-rules/{id}`. Set at least one field.
+/// The rule's `target` cannot be changed.
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateEvaluationRuleRequest {
@@ -82,6 +123,13 @@ pub struct DeletedEvaluationRule {
 
 /// One filter condition of an evaluation rule (spec `EvaluationRuleFilter`,
 /// discriminated by `type`). All conditions must match for the rule to run.
+///
+/// Trace rules evaluate a whole trace when one of its observations satisfies
+/// every filter. They accept only the columns `traceName`, `userId`,
+/// `sessionId`, `tags`, `metadata`, `name`, `type`, `environment`, `version`,
+/// `release`, `level`, `statusMessage`, `providedModelName`, `promptName` and
+/// `isRootObservation`, and reject the negated operators (`does not contain`,
+/// `none of`, `is not set`, `<>`) with 400.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type")]
 pub enum EvaluationRuleFilter {
@@ -163,6 +211,7 @@ impl Serialize for EmptyValue {
     }
 }
 
+/// Operator of `string` filters. Trace rules reject `DoesNotContain`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum StringFilterOperator {
     #[serde(rename = "=")]
@@ -175,6 +224,8 @@ pub enum StringFilterOperator {
     StartsWith,
     #[serde(rename = "ends with")]
     EndsWith,
+    #[serde(rename = "is not empty")]
+    IsNotEmpty,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

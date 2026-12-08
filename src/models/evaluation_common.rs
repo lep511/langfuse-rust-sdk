@@ -25,9 +25,15 @@ pub enum PromptVariableMappingSource {
     /// Expected output of the experiment item.
     ExpectedOutput,
     ExperimentItemMetadata,
+    /// The trace messages, for trace rules only: a list of threads shaped
+    /// `{messages: [{role, parts}]}`. Select one with a slice, such as
+    /// `$[0].messages` or `$[-1:].messages`; negative indices such as `$[-1]`
+    /// are rejected with 400. Trace rules read only this source and
+    /// observation rules never read it.
+    Threads,
 }
 
-/// Connects one prompt variable to observation or experiment data (request side).
+/// Connects one prompt variable to observation, experiment or trace data (request side).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PromptVariableMappingInput {

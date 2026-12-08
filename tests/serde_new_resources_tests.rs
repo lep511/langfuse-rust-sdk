@@ -319,6 +319,7 @@ fn evaluation_rule_operator_values() {
         (StringFilterOperator::DoesNotContain, "does not contain"),
         (StringFilterOperator::StartsWith, "starts with"),
         (StringFilterOperator::EndsWith, "ends with"),
+        (StringFilterOperator::IsNotEmpty, "is not empty"),
     ]);
     assert_serialized(&[
         (StringObjectFilterOperator::Equals, "="),
@@ -356,6 +357,10 @@ fn evaluation_rule_operator_values() {
         (NullFilterOperator::IsNull, "is null"),
         (NullFilterOperator::IsNotNull, "is not null"),
     ]);
+    assert_serialized(&[
+        (EvaluationRuleTarget::Observation, "observation"),
+        (EvaluationRuleTarget::Trace, "trace"),
+    ]);
 }
 
 #[test]
@@ -374,6 +379,7 @@ fn evaluation_common_enums() {
             PromptVariableMappingSource::ExperimentItemMetadata,
             "experiment_item_metadata",
         ),
+        (PromptVariableMappingSource::Threads, "threads"),
     ]);
     assert_enum(
         &[

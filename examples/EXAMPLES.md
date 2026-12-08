@@ -812,9 +812,9 @@ Deleted 8 scores and the trace.
 
 Sets up LLM-as-a-judge evaluation through the API: creates an evaluator (the
 judge prompt and a numeric output between 0 and 1), attaches it to a
-*disabled* evaluation rule for production generations with 10 % sampling,
-updates the evaluator's description, lists versions and rules, and deletes
-both.
+*disabled* observation rule for production generations with 10 % sampling,
+updates the evaluator's description, lists its versions and the project's
+observation rules (filtered by `target`), and deletes both.
 
 ```sh
 cargo run --example evaluators
@@ -837,12 +837,12 @@ cargo run --example evaluators
 ```text
 Created evaluator rust-sdk-example-helpfulness v1 (Paused)
   prompt variables: input, output
-Created rule 'rust-sdk-example production generations' (enabled: false, sampling: 0.1)
+Created rule 'rust-sdk-example production generations' (target: observation, enabled: false, sampling: 0.1)
   filter: type any of ["GENERATION"]
   filter: environment any of ["production"]
 Updated description: Judges answer helpfulness (Rust SDK example)
 Evaluator versions: 1
-Evaluation rules in the project (first page): 1
+Observation rules in the project (first page): 1
 Deleted rule <rule id>
 Deleted evaluator <evaluator id>
 ```

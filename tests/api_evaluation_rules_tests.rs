@@ -2,12 +2,12 @@ mod common;
 
 use common::*;
 use langfuse_rust_sdk::LangfuseError;
+use langfuse_rust_sdk::api::evaluation_rules::ListEvaluationRulesParams;
 use langfuse_rust_sdk::models::evaluation_common::{
     PromptVariableMapping, PromptVariableMappingInput, PromptVariableMappingSource, PublicApiError,
     PublicApiErrorCode,
 };
 use langfuse_rust_sdk::models::evaluation_rules::*;
-use langfuse_rust_sdk::pagination::CursorParams;
 use serde_json::{Value, json};
 use wiremock::Mock;
 use wiremock::matchers::{body_json, method, path, query_param};
@@ -20,6 +20,7 @@ fn rule_json() -> Value {
         "name": "Helpfulness on prod",
         "createdBy": {"id": "u-1", "name": null},
         "enabled": true,
+        "target": "observation",
         "sampling": 0.5,
         "filter": [
             {"type": "stringOptions", "column": "environment", "operator": "any of", "value": ["production"]},
@@ -66,6 +67,7 @@ async fn create_rule_with_typed_filters() {
         .create(&CreateEvaluationRuleRequest {
             name: "Helpfulness on prod".into(),
             enabled: true,
+            target: None,
             sampling: Some(0.5),
             filter: Some(vec![
                 EvaluationRuleFilter::StringOptions {
@@ -91,6 +93,7 @@ async fn create_rule_with_typed_filters() {
         .await
         .unwrap();
 
+    assert_eq!(rule.target.as_deref(), Some("observation"));
     assert_eq!(rule.created_by.as_ref().unwrap().id, "u-1");
     assert_eq!(rule.filter[1].key.as_deref(), Some("tier"));
     assert_eq!(rule.filter[0].value.as_ref().unwrap()[0], "production");
@@ -124,6 +127,7 @@ async fn create_rule_409_parses_public_api_error() {
         .create(&CreateEvaluationRuleRequest {
             name: "r".into(),
             enabled: true,
+            target: None,
             sampling: None,
             filter: None,
             evaluator_assignments: vec![],
@@ -178,14 +182,99 @@ async fn list_rules_with_cursor() {
 
     let page = client
         .evaluation_rules
-        .list(&CursorParams {
+        .list(&ListEvaluationRulesParams {
             cursor: Some("abc".into()),
             limit: Some(2),
+            ..Default::default()
         })
         .await
         .unwrap();
     assert_eq!(page.meta.cursor.as_deref(), Some("def"));
     assert!((page.data[0].sampling - 0.5).abs() < f64::EPSILON);
+}
+
+#[tokio::test]
+async fn create_trace_rule_with_threads_mapping() {
+    let (client, server) = test_client().await;
+    let mut response = rule_json();
+    response["target"] = json!("trace");
+    Mock::given(method("POST"))
+        .and(path(BASE))
+        .and(body_json(json!({
+            "name": "Conversation quality",
+            "enabled": true,
+            "target": "trace",
+            "filter": [
+                {"type": "string", "column": "sessionId", "operator": "is not empty", "value": ""}
+            ],
+            "evaluatorAssignments": [{
+                "evaluatorId": "ev-1",
+                "variableMapping": [
+                    {"variable": "conversation", "source": "threads", "jsonPath": "$[0].messages"}
+                ]
+            }]
+        })))
+        .respond_with(json(201, response))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let rule = client
+        .evaluation_rules
+        .create(&CreateEvaluationRuleRequest {
+            name: "Conversation quality".into(),
+            enabled: true,
+            target: Some(EvaluationRuleTarget::Trace),
+            sampling: None,
+            filter: Some(vec![EvaluationRuleFilter::String {
+                column: "sessionId".into(),
+                operator: StringFilterOperator::IsNotEmpty,
+                value: String::new(),
+            }]),
+            evaluator_assignments: vec![EvaluationRuleEvaluatorAssignmentInput {
+                evaluator_id: "ev-1".into(),
+                variable_mapping: Some(vec![PromptVariableMappingInput {
+                    variable: "conversation".into(),
+                    source: PromptVariableMappingSource::Threads,
+                    json_path: Some("$[0].messages".into()),
+                }]),
+            }],
+        })
+        .await
+        .unwrap();
+    assert_eq!(rule.target.as_deref(), Some("trace"));
+}
+
+#[tokio::test]
+async fn list_rules_by_target() {
+    let (client, server) = test_client().await;
+    let mut legacy = rule_json();
+    legacy["target"] = json!("legacy_trace");
+    let mut old_server = rule_json();
+    old_server.as_object_mut().unwrap().remove("target");
+    Mock::given(method("GET"))
+        .and(path(BASE))
+        .and(query_param("target", "legacy_trace"))
+        .respond_with(json(
+            200,
+            json!({"data": [legacy, old_server], "meta": {"cursor": null}}),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let page = client
+        .evaluation_rules
+        .list(&ListEvaluationRulesParams {
+            target: Some("legacy_trace".into()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert_eq!(page.data[0].target.as_deref(), Some("legacy_trace"));
+    // Servers older than the 2026-12-08 spec send no `target`.
+    assert_eq!(page.data[1].target, None);
+    assert_eq!(page.meta.cursor, None);
 }
 
 #[tokio::test]

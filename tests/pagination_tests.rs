@@ -7,6 +7,7 @@ use langfuse_rust_sdk::LangfuseError;
 use langfuse_rust_sdk::api::annotation_queues::ListQueueItemsParams;
 use langfuse_rust_sdk::api::comments::ListCommentsParams;
 use langfuse_rust_sdk::api::dataset_items::ListDatasetItemsParams;
+use langfuse_rust_sdk::api::evaluation_rules::ListEvaluationRulesParams;
 use langfuse_rust_sdk::api::experiments::{ListExperimentItemsParams, ListExperimentsParams};
 use langfuse_rust_sdk::api::models::ListModelsParams;
 use langfuse_rust_sdk::api::observations::ListObservationsParams;
@@ -517,7 +518,11 @@ async fn every_cursor_based_method_paginates() {
             .list_items_pages(ListExperimentItemsParams::new(TS)),
     )
     .await;
-    assert_two_pages(c.evaluation_rules.list_pages(CursorParams::default())).await;
+    assert_two_pages(
+        c.evaluation_rules
+            .list_pages(ListEvaluationRulesParams::default()),
+    )
+    .await;
     assert_two_pages(c.prompts.list_v3_pages(ListPromptsV3Params::default())).await;
 }
 
