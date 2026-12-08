@@ -4,7 +4,7 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
-## [Unreleased]
+## [0.13.0] - 2026-12-08
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-08.
 
