@@ -226,8 +226,8 @@ impl ResearchLedger {
     }
 
     /// Review the whole ledger before sending the report: the plan, every source with its kind, the
-    /// evidence per sub-question, sub-questions with no evidence, secondary citations without a
-    /// primary replacement, sources not read in full, and flagged claims.
+    /// evidence per sub-question, sub-questions and sources with no evidence recorded, secondary
+    /// citations without a primary replacement, sources not read in full, and flagged claims.
     #[tool]
     pub async fn review_ledger(&self) -> Result<String, String> {
         let state = self.state.lock().map_err(|e| e.to_string())?;
@@ -280,13 +280,25 @@ fn render_review(state: &LedgerState) -> String {
     let mut problems = Vec::new();
     for (i, q) in state.sub_questions.iter().enumerate() {
         if !state.evidence.iter().any(|e| e.sub_question == i + 1) {
-            problems.push(format!(
-                "Q{} has no evidence: say the sources don't cover it: {q}",
-                i + 1
-            ));
+            // With sources recorded, an empty sub-question means the extracted claims were never
+            // recorded, not that the sources don't cover it: asking for the report to say so
+            // instead would understate what was actually read.
+            let next = if state.sources.is_empty() {
+                "no source is recorded for it: gather sources, or say the sources don't cover it"
+            } else {
+                "call record_evidence for each claim you take from a source for it, \
+                 or say the sources don't cover it"
+            };
+            problems.push(format!("Q{} has no evidence, {next}: {q}", i + 1));
         }
     }
     for s in &state.sources {
+        if !state.evidence.iter().any(|e| e.source_id == s.id) {
+            problems.push(format!(
+                "{} has no evidence recorded: call record_evidence for what you used from it, or don't cite it",
+                s.id
+            ));
+        }
         let replaced = state
             .sources
             .iter()
@@ -357,6 +369,9 @@ mod tests {
 
         let review = ledger.review_ledger().await.unwrap();
         assert!(review.contains("Q2 has no evidence"));
+        // Sources are recorded, so the way out of an empty sub-question is record_evidence.
+        assert!(review.contains("call record_evidence for each claim"));
+        assert!(!review.contains("no source is recorded"));
         assert!(review.contains("S1 is secondary with no primary replacement"));
 
         ledger
@@ -372,5 +387,40 @@ mod tests {
         let review = ledger.review_ledger().await.unwrap();
         assert!(!review.contains("S1 is secondary"));
         assert_eq!(ledger.snapshot().sources.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn review_asks_for_the_evidence_of_every_source() {
+        let ledger = ResearchLedger::new(vec![]);
+        ledger
+            .register_sub_questions(vec!["a".into(), "b".into(), "c".into()])
+            .await
+            .unwrap();
+        // Nothing read yet: the only honest way out is to say the sources don't cover it.
+        let review = ledger.review_ledger().await.unwrap();
+        assert!(review.contains("Q1 has no evidence, no source is recorded for it"));
+
+        let s1 = ledger
+            .record_source(
+                "https://docs.example".into(),
+                "Docs".into(),
+                SourceKind::Primary,
+                true,
+                None,
+            )
+            .await
+            .unwrap();
+        let review = ledger.review_ledger().await.unwrap();
+        assert!(review.contains("S1 has no evidence recorded"));
+        assert!(review.contains("Q1 has no evidence, call record_evidence"));
+
+        ledger
+            .record_evidence(1, s1, "claim".into(), None)
+            .await
+            .unwrap();
+        let review = ledger.review_ledger().await.unwrap();
+        assert!(!review.contains("S1 has no evidence"));
+        assert!(!review.contains("Q1 has no evidence"));
+        assert!(review.contains("Q2 has no evidence"));
     }
 }

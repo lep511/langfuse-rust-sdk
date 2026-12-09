@@ -25,7 +25,7 @@
 //! | `LANGFUSE_*` in `os.environ` | `LANGFUSE_*` from the environment or `.env` ([`prepare_environment`]) |
 //! | `get_client()` and `auth_check()` | [`Langfuse::connect`]: `ClientConfig::from_env`, then `LangfuseClient::auth_check` |
 //! | The Langfuse client is the OpenTelemetry tracer provider Strands exports through | The `LangfuseTracer`'s provider, registered with `strands::telemetry::setup_tracer`; its `TracerGuard::layer` turns the agent's `tracing` spans into OpenTelemetry spans |
-//! | `@observe()` or `start_as_current_observation` with `propagate_attributes` | [`Langfuse::start_run`]: a root observation, with session, user, tags, metadata and version on every span of the trace |
+//! | `@observe()` or `start_as_current_observation` with `propagate_attributes` | [`Langfuse::start_run`]: a root observation, with session, user, tags and version on every span of the trace, and the run's model, effort, prompts and documents on the root |
 //! | `langfuse.flush()` | [`Langfuse::shutdown`] |
 //! | Next steps: manage the prompts in Langfuse | [`Prompts::load`]: the prompts of [`prompt`] are read from Langfuse, and created there when they do not exist |
 //! | `LANGFUSE_DEBUG=True` | `LANGFUSE_DEBUG=true`: the SDK's debug log on stderr |
@@ -56,9 +56,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use futures::StreamExt;
+use langfuse_rust_sdk::otel::opentelemetry::KeyValue;
+use langfuse_rust_sdk::otel::opentelemetry_sdk::Resource;
+use langfuse_rust_sdk::otel::opentelemetry_sdk::trace::{Sampler, SdkTracerProvider};
 use langfuse_rust_sdk::otel::{
-    LangfuseTracer, Observation, ObservationType, PropagatedAttributes, TracingOptions,
-    propagate_attributes,
+    LangfuseSpanProcessor, LangfuseTracer, Observation, ObservationType, PropagatedAttributes,
+    TracingOptions, propagate_attributes,
 };
 use langfuse_rust_sdk::{ClientConfig, LangfuseClient};
 use schemars::JsonSchema;
@@ -68,6 +71,7 @@ use strands::telemetry::tracing_subscriber::layer::{Layer, SubscriberExt};
 use strands::telemetry::tracing_subscriber::util::SubscriberInitExt;
 use strands::telemetry::tracing_subscriber::{fmt, registry};
 use strands::telemetry::{TracerConfig, TracerGuard, setup_tracer};
+use strands::hooks::AfterToolCallEventData;
 use strands::{Agent, AgentResult, AgentStreamEvent, ContentBlock, InvokeOptions};
 use strands_harness::{
     BuiltinToolsConfig, Effort, HarnessAgentOptions, McpServersOption, SessionConfig,
@@ -78,9 +82,11 @@ use crate::ledger::ResearchLedger;
 use crate::progress::Progress;
 use crate::prompt::Prompts;
 
-const DEFAULT_MODEL: &str = "bedrock/global.anthropic.claude-opus-5-5";
+const DEFAULT_MODEL: &str = "bedrock/global.anthropic.claude-sonnet-5-5";
 /// The agent's name: its spans are `invoke_agent research-agent`.
 const AGENT_NAME: &str = "research-agent";
+/// `service.name` of the spans' OpenTelemetry resource; without it they say `unknown_service`.
+const SERVICE_NAME: &str = "strands-agent";
 
 type BoxError = Box<dyn Error + Send + Sync>;
 
@@ -264,6 +270,17 @@ fn report_text(result: &AgentResult) -> String {
     }
 }
 
+/// Appends one finished tool call and its result status to `<out>.tools.jsonl`. Both phases log
+/// through this: the research, as it streams, and the audit.
+fn log_tool_call(log: &mut File, done: &AfterToolCallEventData) -> io::Result<()> {
+    let line = serde_json::json!({
+        "tool": done.tool_use.name,
+        "input": done.tool_use.input,
+        "status": format!("{:?}", done.result.status),
+    });
+    writeln!(log, "{line}")
+}
+
 fn sibling(out: &Path, suffix: &str) -> PathBuf {
     let stem = out
         .file_stem()
@@ -412,12 +429,7 @@ async fn research(
                 }
                 AgentStreamEvent::AfterToolCall(done) => {
                     progress.tool_done(&done.tool_use, &done.result);
-                    let line = serde_json::json!({
-                        "tool": done.tool_use.name,
-                        "input": done.tool_use.input,
-                        "status": format!("{:?}", done.result.status),
-                    });
-                    writeln!(tool_log, "{line}")?;
+                    log_tool_call(&mut tool_log, &done)?;
                 }
                 AgentStreamEvent::AgentResult(result) => {
                     progress.note(&format!("\n[done: {}]", result.stop_reason()));
@@ -451,12 +463,26 @@ async fn research(
 
     if cli.audit && !report.trim().is_empty() {
         eprintln!("[auditing the report]");
-        let audit: ResearchAudit = agent
-            .invoke_with(
+        // Streamed, not `invoke_with`, so that the audit's own tool calls (`review_ledger` and
+        // the structured output) reach the tool log as well.
+        let mut result = None;
+        {
+            let mut stream = agent.stream_with(
                 prompts.audit_request(),
                 InvokeOptions::default().structured_output_schema::<ResearchAudit>(),
-            )
-            .await?
+            );
+            while let Some(event) = stream.next().await {
+                match event? {
+                    AgentStreamEvent::AfterToolCall(done) => {
+                        log_tool_call(&mut tool_log, &done)?;
+                    }
+                    AgentStreamEvent::AgentResult(audit) => result = Some(audit),
+                    _ => {}
+                }
+            }
+        }
+        let audit: ResearchAudit = result
+            .ok_or_else(|| strands::Error::other("the audit ended without a result"))?
             .structured_output()?;
         let audit_path = sibling(&cli.out, "audit.json");
         write_json(&audit_path, &audit)?;
@@ -476,6 +502,9 @@ async fn research(
             audit.unsupported_claims.len(),
             audit_path.display()
         );
+        // The audit's citation check still records evidence and flags claims, so the ledger saved
+        // before it is out of date: save it again, over the same file.
+        write_json(&ledger_path, &ledger.snapshot())?;
     }
 
     Ok(report)
@@ -557,7 +586,25 @@ impl Langfuse {
         // Wrong keys must show now: spans are exported in the background, where a rejected export
         // is only a log line.
         let project = client.auth_check().await?;
-        let tracer = client.tracer(TracingOptions::from_env()?)?;
+        // The tracer runs on a provider built here, rather than on the one `client.tracer` builds
+        // itself, so that the resource of every span names this program (`service.name`).
+        let options = TracingOptions::from_env()?;
+        let sample_rate = options.sample_rate;
+        let processor = LangfuseSpanProcessor::new(&client, options)?;
+        let mut provider = SdkTracerProvider::builder()
+            .with_resource(
+                Resource::builder()
+                    .with_service_name(SERVICE_NAME)
+                    .with_attribute(KeyValue::new("service.version", env!("CARGO_PKG_VERSION")))
+                    .build(),
+            )
+            .with_span_processor(processor.clone());
+        // The sampler of the options is the provider's job now (environment and release are not:
+        // the processor keeps recording them on every observation).
+        if sample_rate < 1.0 {
+            provider = provider.with_sampler(Sampler::TraceIdRatioBased(sample_rate));
+        }
+        let tracer = LangfuseTracer::with_provider(&processor, provider.build())?;
         if !tracer.is_enabled() {
             return Err("tracing is disabled in the environment (LANGFUSE_TRACING_ENABLED)".into());
         }
@@ -602,17 +649,18 @@ impl Langfuse {
         &self.project
     }
 
-    /// Starts the trace of a run, with the attributes every span of it gets.
+    /// Starts the trace of a run: the attributes every span of it gets (trace name, session, tags,
+    /// version and user) and, on the root observation, what the run itself was (the topic, the
+    /// model, the effort, the prompt versions and the attached documents).
     async fn start_run(&self, run: RunInfo<'_>) -> Run {
+        // Only what holds for every span of the trace is propagated. The run's model and effort go
+        // on the root observation instead: the agents that tools such as `web_fetch` build run
+        // their own (cheaper) model, and a propagated `model` would claim otherwise on their spans.
         let mut attributes = PropagatedAttributes::default()
             .with_trace_name(TRACE_NAME)
             .with_session_id(run.session_id)
             .with_tags([TRACE_TAG])
-            .with_version(env!("CARGO_PKG_VERSION"))
-            .with_metadata("model", run.model);
-        if let Some(effort) = run.effort {
-            attributes = attributes.with_metadata("effort", &effort);
-        }
+            .with_version(env!("CARGO_PKG_VERSION"));
         if let Some(user_id) = run.user_id {
             attributes = attributes.with_user_id(user_id);
         }
@@ -624,7 +672,13 @@ impl Langfuse {
         })
         .await;
         root.set_input(run.topic);
-        let mut metadata = serde_json::json!({ "prompts": run.prompts.versions() });
+        let mut metadata = serde_json::json!({
+            "model": run.model,
+            "prompts": run.prompts.versions(),
+        });
+        if let Some(effort) = run.effort {
+            metadata["effort"] = serde_json::json!(effort);
+        }
         if !run.documents.is_empty() {
             metadata["documents"] = serde_json::json!(run.documents);
         }

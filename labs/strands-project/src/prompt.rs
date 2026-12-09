@@ -3,7 +3,8 @@
 //! With Langfuse they are read from its prompt management, the version labelled `production`, and
 //! a prompt that does not exist there yet is created from its built-in text below
 //! ([`Prompts::load`]). Without Langfuse, or when a prompt cannot be read or is not usable, the
-//! program uses the built-in text.
+//! program uses the built-in text. Changing a built-in text below therefore changes nothing for a
+//! prompt that already exists in Langfuse: publish a new `production` version of it there.
 //!
 //! | Langfuse prompt | Built-in text | Variables | Sent as |
 //! |---|---|---|---|
@@ -53,8 +54,8 @@ pub const TOOL_PROTOCOL: &str = r#"## How to work in this session
 - Step 1: call `register_sub_questions` with your 3-5 sub-questions before gathering any evidence.
 - Step 2-3: use `web_search` to find candidate sources and `web_fetch` (or `read` for local files) to read them. When you fetch a page, ask for the full relevant content, specific numbers and verbatim quotes, not a summary. Use `programmatic_tool_caller` to fetch several pages in parallel when that helps.
   - Call `record_source` for every source you actually use, with an honest `kind` and `read_in_full`. Cite it in the report by the id it returns, such as [S3].
-  - Call `record_evidence` for each specific claim, data point or quote, linked to its sub-question and source.
-- Step 5: call `review_ledger` and work through every item under "Citation check". Look for the primary source behind each secondary one; when you find it, record it with `primary_for` set to the secondary source's id and cite it instead. Call `flag_claim` for each claim that still rests only on a secondary source, and for each statement that comes from your own knowledge. Call `review_ledger` again until no problem is left unexplained.
+  - Call `record_evidence` for each specific claim, data point or quote, linked to its sub-question and source. A source you cite with no evidence recorded counts as not used.
+- Step 5, before you write the report: call `review_ledger` and work through every item under "Citation check". Where the review reports a sub-question or a source without evidence, call `record_evidence` for what you did take from the sources; only say that the sources don't cover a sub-question when they really don't. Look for the primary source behind each secondary one; when you find it, record it with `primary_for` set to the secondary source's id and cite it instead. Call `flag_claim` for each claim that still rests only on a secondary source, and for each statement that comes from your own knowledge. Call `review_ledger` again, and keep going until every problem is either fixed or covered by a flag. Do not write the report before this check.
 - Do not write the report to a file: this program saves it for you.
 
 ## Report format
