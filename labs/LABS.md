@@ -1,26 +1,26 @@
 # Labs
 
-Two small applications that use this repository's Langfuse tooling from the outside, the way a user would. Each one traces what it does in Langfuse by a different route:
+Three small applications that use this repository's Langfuse tooling from the outside, the way a user would. Each one traces what it does in Langfuse by a different route:
 
-| | [`infinity-project`](infinity-project) | [`rekg`](rekg) |
-|---|---|---|
-| What it is | Interactive terminal chat with a model on Amazon Bedrock | Script that runs Amazon Rekognition on two images in S3 |
-| Language | Rust, edition 2024 | Python 3.13, managed with `uv` |
-| Route to Langfuse | The SDK: `langfuse-rust-sdk` 0.11.3 from crates.io, feature `otel` | The CLI: the prebuilt `langfuse` binary of [`langfuse-cli/dist`](../langfuse-cli/dist), run as a subprocess |
-| One trace is | One turn of the chat; a conversation is a session | One run of the script |
-| AWS service | Bedrock runtime | Rekognition (`us-east-2`) and the S3 bucket it reads |
-| Run | `cargo run` | `uv run main.py` |
-| Tests | `cargo test`: 98 unit tests | `uv run python -m unittest discover -s tests`: 10 tests |
-| Prose docs | The module docs in `src/` (English) | [`rekg/README.md`](rekg/README.md) (Spanish, like its comments and output) |
+| | [`infinity-project`](infinity-project) | [`rekg`](rekg) | [`strands-project`](strands-project) |
+|---|---|---|---|
+| What it is | Interactive terminal chat with a model on Amazon Bedrock | Script that runs Amazon Rekognition on two images in S3 | Research agent on the Strands Harness for Rust: a cited report on a question |
+| Language | Rust, edition 2024 | Python 3.13, managed with `uv` | Rust, edition 2024 |
+| Route to Langfuse | The SDK: `langfuse-rust-sdk` 0.11.3 from crates.io, feature `otel` | The CLI: the prebuilt `langfuse` binary of [`langfuse-cli/dist`](../langfuse-cli/dist), run as a subprocess | OpenTelemetry: Strands' own spans, exported through the tracer provider of `langfuse-rust-sdk` 0.14.1 from crates.io, feature `otel` |
+| One trace is | One turn of the chat; a conversation is a session | One run of the script | One run (research and audit); the Strands session is the Langfuse session. Its prompts are Langfuse prompts |
+| AWS service | Bedrock runtime | Rekognition (`us-east-2`) and the S3 bucket it reads | Bedrock runtime, and AgentCore web search |
+| Run | `cargo run` | `uv run main.py` | `cargo run -- "<question>"` |
+| Tests | `cargo test`: 98 unit tests | `uv run python -m unittest discover -s tests`: 10 tests | `cargo test`: 15 unit tests |
+| Prose docs | The module docs in `src/` (English) | [`rekg/README.md`](rekg/README.md) (Spanish, like its comments and output) | [`strands-project/README.md`](strands-project/README.md) (English) |
 
-Neither is part of the SDK's Cargo workspace, so the commands of the root [`CLAUDE.md`](../CLAUDE.md) (`cargo test`, `cargo clippy --workspace ...`) do not build or test them. Run each lab's commands from its own directory.
+None is part of the SDK's Cargo workspace, so the commands of the root [`CLAUDE.md`](../CLAUDE.md) (`cargo test`, `cargo clippy --workspace ...`) do not build or test them. Run each lab's commands from its own directory.
 
 ## Shared setup
 
-- **Langfuse credentials.** Each lab reads its own `.env`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL`. The files are not versioned (the root `.gitignore` ignores `.env`). The ones on this machine also define `LANGFUSE_GATEWAY_HOST` and `LANGFUSE_GATEWAY_KEY`, which neither lab reads.
-- **AWS credentials.** Both take the region and credentials from the standard AWS lookup chain (environment, profiles, instance role). `infinity-project` must be allowed to invoke the Bedrock models; `rekg` must be allowed to call Rekognition and to read its bucket.
-- **Langfuse is optional in both.** Without credentials, without network or with keys the API rejects, each lab says why it is not traced and otherwise behaves the same.
-- **What leaves the machine.** `infinity-project` sends every message, reply, system prompt, tool call and tool result (directory listings) to the Langfuse project of the credentials. `rekg` sends the labels and the text it detects in the images.
+- **Langfuse credentials.** Each lab reads its own `.env`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL`. The files are not versioned (the root `.gitignore` ignores `.env`). The ones on this machine also define `LANGFUSE_GATEWAY_HOST` and `LANGFUSE_GATEWAY_KEY`, which no lab reads. `strands-project` finds the nearest `.env` in its directory or above it.
+- **AWS credentials.** All take the region and credentials from the standard AWS lookup chain (environment, profiles, instance role). `infinity-project` and `strands-project` must be allowed to invoke the Bedrock models (`strands-project` also uses `bedrock-agentcore:InvokeWebSearch` for its web search); `rekg` must be allowed to call Rekognition and to read its bucket.
+- **Langfuse is optional in all of them.** Without credentials, without network or with keys the API rejects, each lab says why it is not traced and otherwise behaves the same.
+- **What leaves the machine.** `infinity-project` sends every message, reply, system prompt, tool call and tool result (directory listings) to the Langfuse project of the credentials. `rekg` sends the labels and the text it detects in the images. `strands-project` sends the question, every message and reply, every tool call with its result (search results and fetched pages) and the report.
 
 ## infinity-project
 
@@ -262,3 +262,14 @@ The tests replace the CLI with a fake one in a temporary directory that logs eve
 - The `rekg` console script of `pyproject.toml` points at `rekg:main`, which only prints `Hello from rekg!`. The program is `main.py`.
 - The package description is still `Add your description here`.
 - The bucket, the images, the region and the threshold are constants in `main.py`, which runs at import: there are no arguments or configuration.
+
+## strands-project
+
+A research CLI on the Strands Harness and SDK for Rust (`strands-harness` and `strands` 0.1.0): it plans sub-questions, gathers sources with web search and fetch, keeps a research ledger, and writes a cited report and an audit of it. Its Langfuse tracing follows the Langfuse guide for Strands, written for Python, in Rust: Strands' OpenTelemetry spans go out through the `LangfuseTracer`'s provider, under a root observation that propagates session, user, tags, metadata and version to every span. Its prompts live in Langfuse prompt management (`strands-agent/*`, created from the built-in texts when they do not exist), and its generations are linked to the version of the instructions they ran with. [`strands-project/README.md`](strands-project/README.md) covers the program, the trace and what each step of the guide becomes.
+
+```sh
+cd labs/strands-project
+cargo build
+./target/debug/strands-agent --user analyst-7 "How do HNSW and IVF indexes compare for vector search?"
+cargo test   # 15 unit tests, no network
+```

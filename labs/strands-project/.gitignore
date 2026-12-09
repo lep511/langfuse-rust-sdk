@@ -1,0 +1,3 @@
+target/
+# Sessions, memory and skills the harness keeps in the working directory.
+.agent/
