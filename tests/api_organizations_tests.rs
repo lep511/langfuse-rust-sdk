@@ -1,6 +1,7 @@
 mod common;
 
 use common::*;
+use langfuse_rust_sdk::api::organizations::GetMembershipsParams;
 use langfuse_rust_sdk::models::organizations::{MembershipRequest, MembershipRole};
 use serde_json::{Value, json};
 use wiremock::Mock;
@@ -26,7 +27,11 @@ async fn get_organization_memberships() {
         .mount(&server)
         .await;
 
-    let resp = client.organizations.get_memberships().await.unwrap();
+    let resp = client
+        .organizations
+        .get_memberships(&Default::default())
+        .await
+        .unwrap();
     assert_eq!(resp.memberships[0].role, MembershipRole::Owner);
 }
 
@@ -167,4 +172,49 @@ async fn get_organization_api_keys() {
 
     let resp = client.organizations.get_api_keys().await.unwrap();
     assert_eq!(resp.api_keys[0].public_key, "pk-lf-org");
+}
+
+#[tokio::test]
+async fn get_memberships_with_email_filter() {
+    let (client, server) = test_client().await;
+    Mock::given(method("GET"))
+        .and(path(ORG_MEMBERSHIPS))
+        .respond_with(json(
+            200,
+            json!({"memberships": [membership_json("ADMIN")]}),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let params = GetMembershipsParams {
+        email: Some("ada@example.com".into()),
+    };
+    let resp = client.organizations.get_memberships(&params).await.unwrap();
+    assert_eq!(resp.memberships.len(), 1);
+
+    let req = single_request(&server).await;
+    assert_eq!(query_value(&req, "email"), "ada@example.com");
+}
+
+#[tokio::test]
+async fn organization_api_key_has_role() {
+    let (client, server) = test_client().await;
+    Mock::given(method("GET"))
+        .and(path("/api/public/organizations/apiKeys"))
+        .respond_with(json(
+            200,
+            json!({"apiKeys": [{
+                "id": "k-1", "createdAt": TS, "expiresAt": null, "lastUsedAt": null,
+                "name": "org-admin", "note": "org-admin",
+                "publicKey": "pk-lf-org", "displaySecretKey": "sk-lf-...xyz",
+                "role": "ADMIN"
+            }]}),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let key = &client.organizations.get_api_keys().await.unwrap().api_keys[0];
+    assert_eq!(key.role.as_deref(), Some("ADMIN"));
 }

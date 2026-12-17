@@ -217,3 +217,61 @@ async fn delete_api_key() {
         .unwrap();
     assert!(resp.success);
 }
+
+#[tokio::test]
+async fn create_api_key_with_role() {
+    let (client, server) = test_client().await;
+    Mock::given(method("POST"))
+        .and(path("/api/public/projects/proj-1/apiKeys"))
+        .and(body_json(json!({"role": "ADMIN"})))
+        .respond_with(json(
+            200,
+            json!({
+                "id": "key-4",
+                "createdAt": TS,
+                "publicKey": "pk-lf-4",
+                "secretKey": "sk-lf-4",
+                "displaySecretKey": "sk-lf-...4",
+                "role": "ADMIN"
+            }),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let key = client
+        .projects
+        .create_api_key(
+            "proj-1",
+            &CreateApiKeyRequest {
+                role: Some("ADMIN".into()),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(key.role.as_deref(), Some("ADMIN"));
+}
+
+#[tokio::test]
+async fn api_key_summary_has_role() {
+    let (client, server) = test_client().await;
+    Mock::given(method("GET"))
+        .and(path("/api/public/projects/proj-1/apiKeys"))
+        .respond_with(json(
+            200,
+            json!({"apiKeys": [{
+                "id": "key-1",
+                "createdAt": TS,
+                "publicKey": "pk-lf-1",
+                "displaySecretKey": "sk-lf-...1",
+                "role": "APPLICATION"
+            }]}),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let key = &client.projects.get_api_keys("proj-1").await.unwrap().api_keys[0];
+    assert_eq!(key.role.as_deref(), Some("APPLICATION"));
+}

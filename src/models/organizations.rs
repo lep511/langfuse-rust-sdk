@@ -76,6 +76,7 @@ pub struct OrganizationApiKey {
     pub note: Option<String>,
     pub public_key: String,
     pub display_secret_key: String,
+    pub role: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

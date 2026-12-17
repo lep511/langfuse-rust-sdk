@@ -4,6 +4,32 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [0.14.2] - 2026-12-17
+
+`api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-17.
+
+### Added
+
+- `role` field (`Option<String>`) on `ApiKeySummary`, `ApiKeyResponse` and
+  `OrganizationApiKey`: the permission set assigned to the key (e.g. `ADMIN`,
+  `APPLICATION`). `None` from servers older than this spec or when the key
+  does not have exactly one permission set.
+- `CreateApiKeyRequest.role`: optional permission set for a new project API
+  key (`ADMIN`, `MEMBER`, `VIEWER`, `APPLICATION` or `SCORES_INGEST`).
+- `GetMembershipsParams` for `organizations.get_memberships`: optional
+  `email` filter (case-insensitive).
+- Unstable dashboard widget thresholds (feature `unstable`):
+  `DashboardWidgetThresholdOperator` enum (`GT`, `GTE`, `LT`, `LTE`, `EQ`,
+  `NEQ`), `DashboardWidgetChartThreshold` struct, and `thresholds` field on
+  `DashboardWidgetChartConfig` and `DashboardWidgetChartConfigInput`.
+
+### Changed
+
+- **Breaking**: `organizations.get_memberships` takes
+  `&GetMembershipsParams` (was no arguments). Replace bare calls with
+  `get_memberships(&Default::default())`. The `blocking` client changes in
+  the same way.
+
 ## [0.14.1] - 2026-12-08
 
 ### Added

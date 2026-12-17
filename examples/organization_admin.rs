@@ -58,7 +58,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Members and their organization-level roles.
-    let members = client.organizations.get_memberships().await?.memberships;
+    let members = client
+        .organizations
+        .get_memberships(&Default::default())
+        .await?
+        .memberships;
     println!("\n=== Organization members ({}) ===", members.len());
     for m in &members {
         println!("  {:<28} {:<20} {:?}", m.email, m.name, m.role);

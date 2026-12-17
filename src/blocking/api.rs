@@ -805,6 +805,7 @@ pub mod organizations {
         DeleteMembershipRequest, MembershipDeletionResponse, MembershipRequest, MembershipResponse,
         MembershipsResponse, OrganizationApiKeysResponse, OrganizationProjectsResponse,
     };
+    use serde::Serialize;
     use std::sync::Arc;
 
     /// Blocking version of [`OrganizationsClient`](crate::api::organizations::OrganizationsClient).
@@ -824,7 +825,7 @@ pub mod organizations {
     impl OrganizationsClient {
         crate::blocking::blocking_methods! {
             /// Blocking [`get_memberships`](crate::api::organizations::OrganizationsClient::get_memberships).
-            fn get_memberships(&self) -> Result<MembershipsResponse, LangfuseError>;
+            fn get_memberships(&self, params: &GetMembershipsParams) -> Result<MembershipsResponse, LangfuseError>;
             /// Blocking [`update_membership`](crate::api::organizations::OrganizationsClient::update_membership).
             fn update_membership(&self, req: &MembershipRequest) -> Result<MembershipResponse, LangfuseError>;
             /// Blocking [`delete_membership`](crate::api::organizations::OrganizationsClient::delete_membership).

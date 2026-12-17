@@ -349,3 +349,31 @@ Changed (22)
   ~ UpdateDecisionModelEvaluatorRequest.variableMapping: description changed
 
 Operations: 134 (22 unstable), schemas: 384 -> 385
+
+==============================================================================
+2026-12-17 12:42:12 +0000
+Source: https://cloud.langfuse.com/generated/api/openapi.yml
+Target: api/openapi.yml
+==============================================================================
+
+New parameters (1)
+  + GET /api/public/organizations/memberships: query parameter `email` (string, nullable, optional)
+
+New schemas (2)
+  + unstableDashboardWidgetChartThreshold: object with 4 properties
+  + unstableDashboardWidgetThresholdOperator: enum GT, GTE, LT, LTE, EQ, NEQ
+
+New properties (6)
+  + POST /api/public/projects/{projectId}/apiKeys request body.role: string, nullable
+  + OrganizationApiKey.role: string, nullable
+  + ApiKeySummary.role: string, nullable
+  + ApiKeyResponse.role: string, nullable
+  + unstableDashboardWidgetChartConfig.thresholds: array of unstableDashboardWidgetChartThreshold, nullable
+  + unstableDashboardWidgetChartConfigInput.thresholds: array of unstableDashboardWidgetChartThreshold, nullable
+
+Changed (3)
+  ~ info: description changed
+  ~ GET /api/public/v2/metrics: description changed
+  ~ unstableDashboardWidgetChartConfig: description changed
+
+Operations: 134 (22 unstable), schemas: 385 -> 387

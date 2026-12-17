@@ -148,6 +148,32 @@ fn dashboard_widget_enums() {
         ],
         DashboardWidgetSortOrder::Unknown,
     );
+    assert_enum(
+        &[
+            (DashboardWidgetThresholdOperator::Gt, "GT"),
+            (DashboardWidgetThresholdOperator::Gte, "GTE"),
+            (DashboardWidgetThresholdOperator::Lt, "LT"),
+            (DashboardWidgetThresholdOperator::Lte, "LTE"),
+            (DashboardWidgetThresholdOperator::Eq, "EQ"),
+            (DashboardWidgetThresholdOperator::Neq, "NEQ"),
+        ],
+        DashboardWidgetThresholdOperator::Unknown,
+    );
+}
+
+#[test]
+fn chart_threshold_roundtrip() {
+    use langfuse_rust_sdk::models::unstable_dashboard_widgets::*;
+    let wire = json!({"value": 0.95, "operator": "GTE", "color": "amber", "label": "warning"});
+    let t: DashboardWidgetChartThreshold = serde_json::from_value(wire.clone()).unwrap();
+    assert_eq!(t.operator, DashboardWidgetThresholdOperator::Gte);
+    assert_eq!(t.color, "amber");
+    assert_eq!(t.label.as_deref(), Some("warning"));
+    assert_eq!(serde_json::to_value(&t).unwrap(), wire);
+
+    let no_label = json!({"value": 1.5, "operator": "GT", "color": "red"});
+    let t: DashboardWidgetChartThreshold = serde_json::from_value(no_label).unwrap();
+    assert_eq!(t.label, None);
 }
 
 #[test]
@@ -166,6 +192,18 @@ fn chart_config_input_type_is_optional() {
         serde_json::to_value(DashboardWidgetChartConfigInput::default()).unwrap(),
         json!({})
     );
+    let with_thresholds = DashboardWidgetChartConfigInput {
+        r#type: Some(DashboardWidgetChartType::Number),
+        thresholds: Some(vec![DashboardWidgetChartThreshold {
+            value: 0.9,
+            operator: DashboardWidgetThresholdOperator::Gte,
+            color: "amber".into(),
+            label: Some("warning".into()),
+        }]),
+        ..Default::default()
+    };
+    let v = serde_json::to_value(&with_thresholds).unwrap();
+    assert_eq!(v["thresholds"][0]["operator"], "GTE");
 }
 
 #[test]

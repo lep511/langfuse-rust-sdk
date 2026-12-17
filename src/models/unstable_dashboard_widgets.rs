@@ -109,6 +109,24 @@ pub struct DashboardWidgetDefaultSort {
     pub order: DashboardWidgetSortOrder,
 }
 
+wire_enum!(DashboardWidgetThresholdOperator, "SCREAMING_SNAKE_CASE", {
+    Gt,
+    Gte,
+    Lt,
+    Lte,
+    Eq,
+    Neq,
+});
+
+/// A threshold line for charts, or a colour rule for number tiles.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DashboardWidgetChartThreshold {
+    pub value: f64,
+    pub operator: DashboardWidgetThresholdOperator,
+    pub color: String,
+    pub label: Option<String>,
+}
+
 /// Chart configuration of a stored widget. `row_limit` and `show_value_labels`
 /// keep their snake_case wire names.
 #[derive(Debug, Clone, Deserialize)]
@@ -125,6 +143,8 @@ pub struct DashboardWidgetChartConfig {
     pub bins: Option<i64>,
     /// Pivot tables.
     pub default_sort: Option<DashboardWidgetDefaultSort>,
+    /// Number tiles: colour thresholds.
+    pub thresholds: Option<Vec<DashboardWidgetChartThreshold>>,
 }
 
 /// Chart configuration of a request. `type` defaults to the widget's chart type.
@@ -141,6 +161,8 @@ pub struct DashboardWidgetChartConfigInput {
     pub bins: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_sort: Option<DashboardWidgetDefaultSort>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thresholds: Option<Vec<DashboardWidgetChartThreshold>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

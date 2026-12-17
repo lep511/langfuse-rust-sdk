@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use serde::Serialize;
+
 use crate::error::LangfuseError;
 use crate::http::{HttpClient, encode_path_segment};
 use crate::models::organizations::{
@@ -11,6 +13,13 @@ use crate::models::organizations::{
 
 const ORG_MEMBERSHIPS: &str = "/api/public/organizations/memberships";
 
+/// Optional query parameters for `GET /api/public/organizations/memberships`.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct GetMembershipsParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+}
+
 /// Organization administration. Every endpoint requires an organization-scoped API key.
 #[derive(Clone)]
 pub struct OrganizationsClient {
@@ -19,8 +28,11 @@ pub struct OrganizationsClient {
 
 impl OrganizationsClient {
     /// `GET /api/public/organizations/memberships`
-    pub async fn get_memberships(&self) -> Result<MembershipsResponse, LangfuseError> {
-        self.http.get(ORG_MEMBERSHIPS).await
+    pub async fn get_memberships(
+        &self,
+        params: &GetMembershipsParams,
+    ) -> Result<MembershipsResponse, LangfuseError> {
+        self.http.get_with_query(ORG_MEMBERSHIPS, params).await
     }
 
     /// `PUT /api/public/organizations/memberships` (create or update).

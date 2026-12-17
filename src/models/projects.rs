@@ -49,6 +49,7 @@ pub struct ApiKeySummary {
     pub note: Option<String>,
     pub public_key: String,
     pub display_secret_key: String,
+    pub role: Option<String>,
 }
 
 /// A newly created API key, including its secret.
@@ -64,6 +65,7 @@ pub struct ApiKeyResponse {
     pub name: Option<String>,
     /// Deprecated alias of `name`.
     pub note: Option<String>,
+    pub role: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

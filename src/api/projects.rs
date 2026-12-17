@@ -51,6 +51,10 @@ pub struct CreateApiKeyRequest {
     /// Must be in the future.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<DateTime<Utc>>,
+    /// Permission set for the key (e.g. `ADMIN`, `MEMBER`, `VIEWER`,
+    /// `APPLICATION`, `SCORES_INGEST`). Requires role selection to be enabled.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
     /// Custom public key (`pk-lf-...`); must be sent together with `secret_key`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub public_key: Option<String>,
