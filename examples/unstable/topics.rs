@@ -58,11 +58,23 @@ async fn main() -> Result<(), BoxError> {
     // --- GET FACET ---
     if let Some(first) = facets.data.first() {
         println!("\nFetching facet '{}'...", first.name);
-        let facet = client.unstable_topics.get_facet(&first.id).await?;
+        let detail = client.unstable_topics.get_facet(&first.id).await?;
+        let facet = &detail.facet;
         println!("  Name:        {}", facet.name);
         println!("  Description: {}", facet.description);
         println!("  Version:     {}", facet.version);
         println!("  Live maps:   {:?}", facet.live_map_ids);
+        // Servers older than the 2026-12-18 spec return no output settings.
+        if let Some(config) = &detail.output_config {
+            println!("  Clustering:  {:?}", config.clustering.mode);
+        }
+        let labels = detail
+            .output_definition
+            .as_ref()
+            .and_then(|d| d.labels.as_ref())
+            .map(|l| l.options.len())
+            .unwrap_or(0);
+        println!("  Labels:      {labels}");
     }
 
     // --- LIST MAPS ---
@@ -88,11 +100,22 @@ async fn main() -> Result<(), BoxError> {
     // --- GET MAP ---
     if let Some(first_map) = maps.data.first() {
         println!("\nFetching map '{}'...", first_map.name);
-        let map = client.unstable_topics.get_map(&first_map.id).await?;
+        let detail = client
+            .unstable_topics
+            .get_map(&first_map.id, &Default::default())
+            .await?;
+        let map = &detail.map;
         println!("  Name:     {}", map.name);
         println!("  Filters:  {}", map.filter.len());
         for f in &map.facets {
             println!("  Facet {}: {} topics", f.facet_name, f.topic_count);
+        }
+        // Live maps only; servers older than the 2026-12-18 spec return none.
+        if let Some(refresh) = &detail.refresh {
+            match refresh.available_at {
+                Some(at) => println!("  Refresh:  running {}, next at {at}", refresh.running),
+                None => println!("  Refresh:  running {}, available now", refresh.running),
+            }
         }
     }
 

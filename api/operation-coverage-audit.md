@@ -157,3 +157,21 @@ replaced by the topic-map operations and `topics/{topicStableId}` below.
 | 132 | UnstableTopics | `unstable_topics_listMaps` | `GET /api/public/unstable/topic-maps` | `unstable_topics.list_maps` | `api_unstable_topics_tests::list_maps_with_kind_and_get_map` |
 | 133 | UnstableTopics | `unstable_topics_getMap` | `GET /api/public/unstable/topic-maps/{mapId}` | `unstable_topics.get_map` | `api_unstable_topics_tests::list_maps_with_kind_and_get_map` |
 | 134 | UnstableTopics | `unstable_topics_get` | `GET /api/public/unstable/topics/{topicStableId}` | `unstable_topics.get` | `api_unstable_topics_tests::get_topic_flattens_topic_fields` |
+
+## 2026-12-18
+
+`unstable_topics_getMap` (row 133) now returns `unstableTopicMapDetail` and
+takes the `refreshRequestId` query parameter, and `unstable_topics_getFacet`
+(row 115) returns `unstableTopicFacetDetail`; both are also exercised by
+`api_unstable_topics_tests::get_map_with_refresh_request_id_reports_attempts`
+and `api_unstable_topics_tests::create_facet_with_labels_and_output_config`.
+
+| # | Tag | operationId | Method + path | SDK method | wiremock test |
+|---|---|---|---|---|---|
+| 135 | UnstableTopics | `unstable_topics_createFacet` | `POST /api/public/unstable/topic-facets` | `unstable_topics.create_facet` | `api_unstable_topics_tests::create_facet_with_labels_and_output_config` |
+| 136 | UnstableTopics | `unstable_topics_updateFacet` | `PATCH /api/public/unstable/topic-facets/{facetId}` | `unstable_topics.update_facet` | `api_unstable_topics_tests::update_facet_can_remove_labels_and_reset_colors` |
+| 137 | UnstableTopics | `unstable_topics_previewMap` | `POST /api/public/unstable/topic-map-previews` | `unstable_topics.preview_map` | `api_unstable_topics_tests::preview_map_sends_window_filter_and_facets` |
+| 138 | UnstableTopics | `unstable_topics_createMap` | `POST /api/public/unstable/topic-maps` | `unstable_topics.create_map` | `api_unstable_topics_tests::create_live_map_sends_kind_and_fields` |
+| 139 | UnstableTopics | `unstable_topics_updateMap` | `PATCH /api/public/unstable/topic-maps/{mapId}` | `unstable_topics.update_map` | `api_unstable_topics_tests::update_map_sends_only_the_changed_fields` |
+| 140 | UnstableTopics | `unstable_topics_deleteMap` | `DELETE /api/public/unstable/topic-maps/{mapId}` | `unstable_topics.delete_map` | `api_unstable_topics_tests::delete_map_sends_revision_and_confirmation` |
+| 141 | UnstableTopics | `unstable_topics_refreshMap` | `POST /api/public/unstable/topic-maps/{mapId}/refresh` | `unstable_topics.refresh_map` | `api_unstable_topics_tests::refresh_map_returns_the_accepted_runs` |

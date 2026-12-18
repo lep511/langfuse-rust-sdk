@@ -4,7 +4,7 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 
 ## Features
 
-- Covers all 134 operations of the Langfuse public API (`openapi.yml`); the 22 unstable ones are behind the `unstable` feature
+- Covers all 141 operations of the Langfuse public API (`openapi.yml`); the 29 unstable ones are behind the `unstable` feature
 - Async API built on `reqwest` + `tokio`, plus a blocking client for programs without a runtime (feature `blocking`)
 - Typed models with `serde`, including tagged unions (`ScoreV3` on `dataType`, `Prompt` on `type`, `Evaluator` on `type`, ...)
 - Response enums tolerate new server values (`Unknown` variant)
@@ -58,7 +58,7 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 | `scim` | Service provider config, resource types, schemas, users (list, create, get, replace, patch, delete), groups (list, create, get, replace, patch, delete) |
 | `unstable_dashboard_widgets` | List, create, get, update, delete (feature `unstable`) |
 | `unstable_dashboards` | Dashboards and placements (feature `unstable`) |
-| `unstable_topics` | Topic maps, facets, topics, summaries, assignments (feature `unstable`) |
+| `unstable_topics` | Topic maps (preview, create, update, refresh, delete), facets (create, update), topics, summaries, assignments (feature `unstable`) |
 
 Organization-level endpoints (`organizations`, `organization_models`, `scim`, `blob_storage_integrations`, project API keys, organization LLM connections) need an organization-scoped API key.
 
@@ -75,7 +75,7 @@ langfuse-rust-sdk = { version = "x.xx", features = ["unstable"] }
 
 | Feature | Adds |
 |---|---|
-| `unstable` | The 22 `/api/public/unstable/*` operations |
+| `unstable` | The 29 `/api/public/unstable/*` operations |
 | `otel` | Tracing on OpenTelemetry (`otel` module), `run_experiment` |
 | `macros` | `#[observe]` (enables `otel`) |
 | `tracing-layer` | `otel::tracing_layer`, the bridge from the `tracing` crate (enables `otel`) |

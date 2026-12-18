@@ -1385,10 +1385,14 @@ pub mod unstable_topics {
     pub use crate::api::unstable_topics::*;
     use crate::blocking::{BlockingPages, Runtime};
     use crate::error::LangfuseError;
-    use crate::http::{HttpClient, encode_path_segment};
+    use crate::http::{CallOptions, HttpClient, encode_path_segment};
     use crate::models::unstable_topics::{
-        TopicAssignmentList, TopicFacet, TopicList, TopicMap, TopicMapKind, TopicResultsOrderBy,
-        TopicSummaryList, TopicWithStatus, TopicsOrderBy,
+        CreateTopicFacetRequest, CreateTopicMapRequest, DeleteTopicMapRequest,
+        DeleteTopicMapResponse, PreviewTopicMapRequest, PreviewTopicMapResponse,
+        RefreshTopicMapRequest, RefreshTopicMapResponse, TopicAssignmentList, TopicFacet,
+        TopicFacetDetail, TopicList, TopicMap, TopicMapDetail, TopicMapKind, TopicResultsOrderBy,
+        TopicSummaryList, TopicWithStatus, TopicsOrderBy, UpdateTopicFacetRequest,
+        UpdateTopicMapRequest,
     };
     use crate::pagination::{Pages, Paginated, impl_page_query, paginate_pages};
     use serde::Serialize;
@@ -1413,11 +1417,25 @@ pub mod unstable_topics {
             /// Blocking [`list_maps`](crate::api::unstable_topics::UnstableTopicsClient::list_maps).
             fn list_maps(&self, params: &ListTopicMapsParams) -> Result<Paginated<TopicMap>, LangfuseError>;
             /// Blocking [`get_map`](crate::api::unstable_topics::UnstableTopicsClient::get_map).
-            fn get_map(&self, map_id: &str) -> Result<TopicMap, LangfuseError>;
+            fn get_map(&self, map_id: &str, params: &GetTopicMapParams) -> Result<TopicMapDetail, LangfuseError>;
+            /// Blocking [`preview_map`](crate::api::unstable_topics::UnstableTopicsClient::preview_map).
+            fn preview_map(&self, req: &PreviewTopicMapRequest) -> Result<PreviewTopicMapResponse, LangfuseError>;
+            /// Blocking [`create_map`](crate::api::unstable_topics::UnstableTopicsClient::create_map).
+            fn create_map(&self, req: &CreateTopicMapRequest) -> Result<TopicMapDetail, LangfuseError>;
+            /// Blocking [`update_map`](crate::api::unstable_topics::UnstableTopicsClient::update_map).
+            fn update_map(&self, map_id: &str, req: &UpdateTopicMapRequest) -> Result<TopicMapDetail, LangfuseError>;
+            /// Blocking [`delete_map`](crate::api::unstable_topics::UnstableTopicsClient::delete_map).
+            fn delete_map(&self, map_id: &str, req: &DeleteTopicMapRequest) -> Result<DeleteTopicMapResponse, LangfuseError>;
+            /// Blocking [`refresh_map`](crate::api::unstable_topics::UnstableTopicsClient::refresh_map).
+            fn refresh_map(&self, map_id: &str, req: &RefreshTopicMapRequest) -> Result<RefreshTopicMapResponse, LangfuseError>;
             /// Blocking [`list_facets`](crate::api::unstable_topics::UnstableTopicsClient::list_facets).
             fn list_facets(&self, params: &ListTopicFacetsParams) -> Result<Paginated<TopicFacet>, LangfuseError>;
             /// Blocking [`get_facet`](crate::api::unstable_topics::UnstableTopicsClient::get_facet).
-            fn get_facet(&self, facet_id: &str) -> Result<TopicFacet, LangfuseError>;
+            fn get_facet(&self, facet_id: &str) -> Result<TopicFacetDetail, LangfuseError>;
+            /// Blocking [`create_facet`](crate::api::unstable_topics::UnstableTopicsClient::create_facet).
+            fn create_facet(&self, req: &CreateTopicFacetRequest) -> Result<TopicFacetDetail, LangfuseError>;
+            /// Blocking [`update_facet`](crate::api::unstable_topics::UnstableTopicsClient::update_facet).
+            fn update_facet(&self, facet_id: &str, req: &UpdateTopicFacetRequest) -> Result<TopicFacetDetail, LangfuseError>;
             /// Blocking [`list`](crate::api::unstable_topics::UnstableTopicsClient::list).
             fn list(&self, params: &ListTopicsParams) -> Result<TopicList, LangfuseError>;
             /// Blocking [`get`](crate::api::unstable_topics::UnstableTopicsClient::get).

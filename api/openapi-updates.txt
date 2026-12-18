@@ -377,3 +377,69 @@ Changed (3)
   ~ unstableDashboardWidgetChartConfig: description changed
 
 Operations: 134 (22 unstable), schemas: 385 -> 387
+
+==============================================================================
+2026-12-18 19:38:23 +0000
+Source: https://cloud.langfuse.com/generated/api/openapi.yml
+Target: api/openapi.yml
+==============================================================================
+
+New operations (7)
+  + POST /api/public/unstable/topic-map-previews (unstable_topics_previewMap)
+  + POST /api/public/unstable/topic-maps/{mapId}/refresh (unstable_topics_refreshMap)
+  + POST /api/public/unstable/topic-maps (unstable_topics_createMap)
+  + PATCH /api/public/unstable/topic-maps/{mapId} (unstable_topics_updateMap)
+  + DELETE /api/public/unstable/topic-maps/{mapId} (unstable_topics_deleteMap)
+  + POST /api/public/unstable/topic-facets (unstable_topics_createFacet)
+  + PATCH /api/public/unstable/topic-facets/{facetId} (unstable_topics_updateFacet)
+
+New parameters (1)
+  + GET /api/public/unstable/topic-maps/{mapId}: query parameter `refreshRequestId` (unstableTopicRequestId, nullable, optional)
+
+New schemas (38)
+  + unstableTopicMapDetail: allOf of unstableTopicMap
+  + unstableTopicMapRefresh: object with 3 properties
+  + unstableTopicRequestId: string
+  + unstableTopicMapFilter: array of EvaluationRuleFilter
+  + unstableTopicFacetVersion: object with 2 properties
+  + unstablePreviewTopicMapRequest: object with 5 properties
+  + unstablePreviewTopicMapResponse: object with 4 properties
+  + unstableTopicMapPreviewTrace: object with 2 properties
+  + unstableTopicMapPreviewCoverage: allOf of unstableTopicFacetVersion
+  + unstableCreateTopicMapRequest: oneOf of UnstableCreateLiveTopicMapRequest, UnstableCreateSnapshotTopicMapRequest
+  + unstableCreateLiveTopicMapRequest: object with 6 properties
+  + unstableCreateSnapshotTopicMapRequest: object with 6 properties
+  + unstableTopicSnapshotSummarize: object with 2 properties
+  + unstableTopicSnapshotSelection: enum random, latest
+  + unstableUpdateTopicMapRequest: object with 6 properties
+  + unstableRefreshTopicMapRequest: object with 1 property
+  + unstableRefreshTopicMapResponse: object with 3 properties
+  + unstableTopicMapRefreshRun: object with 2 properties
+  + unstableTopicMapRefreshAttempt: allOf of unstableTopicMapRefreshRun
+  + unstableDeleteTopicMapRequest: object with 2 properties
+  + unstableDeleteTopicMapResponse: object with 1 property
+  + unstableTopicFacetDetail: allOf of unstableTopicFacet
+  + unstableTopicFacetOutputDefinition: object with 1 property
+  + unstableTopicFacetLabels: object with 3 properties
+  + unstableTopicFacetLabelOption: object with 2 properties
+  + unstableTopicFacetOutputConfig: object with 2 properties
+  + unstableTopicFacetClustering: object with 1 property
+  + unstableTopicFacetClusteringMode: enum global, per_label
+  + unstableTopicFacetLabelColor: enum violet, blue, amber, pink, green, teal
+  + unstableTopicFacetDisplay: object with 2 properties
+  + unstableTopicFacetOutputDefinitionInput: object with 1 property
+  + unstableTopicFacetLabelsInput: object with 3 properties
+  + unstableTopicFacetOutputConfigInput: object with 2 properties
+  + unstableTopicFacetClusteringInput: object with 1 property
+  + unstableTopicFacetDisplayInput: object with 2 properties
+  + unstableTopicFacetPrompt: string
+  + unstableCreateTopicFacetRequest: object with 6 properties
+  + unstableUpdateTopicFacetRequest: object with 4 properties
+
+Changed (4)
+  ~ GET /api/public/unstable/topic-maps/{mapId} response 200: $ref "#/components/schemas/unstableTopicMap" -> "#/components/schemas/unstableTopicMapDetail"
+  ~ GET /api/public/unstable/topic-facets/{facetId} response 200: $ref "#/components/schemas/unstableTopicFacet" -> "#/components/schemas/unstableTopicFacetDetail"
+  ~ GET /api/public/unstable/topic-maps/{mapId}: description changed
+  ~ GET /api/public/unstable/topic-facets/{facetId}: description changed
+
+Operations: 134 -> 141 (22 -> 29 unstable), schemas: 387 -> 425

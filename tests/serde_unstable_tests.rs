@@ -302,4 +302,26 @@ fn topic_enums() {
         ],
         TopicMapKind::Unknown,
     );
+    assert_enum(
+        &[
+            (TopicFacetClusteringMode::Global, "global"),
+            (TopicFacetClusteringMode::PerLabel, "per_label"),
+        ],
+        TopicFacetClusteringMode::Unknown,
+    );
+    assert_enum(
+        &[
+            (TopicFacetLabelColor::Violet, "violet"),
+            (TopicFacetLabelColor::Blue, "blue"),
+            (TopicFacetLabelColor::Amber, "amber"),
+            (TopicFacetLabelColor::Pink, "pink"),
+            (TopicFacetLabelColor::Green, "green"),
+            (TopicFacetLabelColor::Teal, "teal"),
+        ],
+        TopicFacetLabelColor::Unknown,
+    );
+    assert_serialized(&[
+        (TopicSnapshotSelection::Random, "random"),
+        (TopicSnapshotSelection::Latest, "latest"),
+    ]);
 }

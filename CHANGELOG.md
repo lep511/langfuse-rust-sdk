@@ -4,6 +4,63 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [0.15.0] - 2026-12-18
+
+`api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-18:
+write operations for the unstable Topics API. Operation count: 141
+operations (29 unstable), up from 134 (22 unstable).
+
+### Added
+
+- Topic map writes (feature `unstable`), on `unstable_topics`:
+  - `preview_map` (`POST /api/public/unstable/topic-map-previews`):
+    estimated matching and sampled trace counts, optional sample traces and
+    reusable-summary coverage per facet version, without saving a map
+    (`PreviewTopicMapRequest`, `PreviewTopicMapResponse`).
+  - `create_map` (`POST /api/public/unstable/topic-maps`):
+    `CreateTopicMapRequest::Live(CreateLiveTopicMapRequest)` or
+    `::Snapshot(CreateSnapshotTopicMapRequest)`, sent with its `kind`; a
+    snapshot pins `TopicFacetVersion`s and can create new summaries with
+    `TopicSnapshotSummarize` (`TopicSnapshotSelection`: `Random`, `Latest`).
+  - `update_map` (`PATCH .../topic-maps/{mapId}`, `UpdateTopicMapRequest`)
+    and `delete_map` (`DELETE .../topic-maps/{mapId}`,
+    `DeleteTopicMapRequest::new(if_revision)`, which sends `confirm: true`).
+  - `refresh_map` (`POST .../topic-maps/{mapId}/refresh`,
+    `RefreshTopicMapRequest`, `RefreshTopicMapResponse`).
+- Topic facet writes: `create_facet` (`POST /api/public/unstable/topic-facets`,
+  `CreateTopicFacetRequest`) and `update_facet`
+  (`PATCH .../topic-facets/{facetId}`, `UpdateTopicFacetRequest`), with
+  labels (`TopicFacetLabelsInput`, `TopicFacetLabelOption`) and output
+  settings (`TopicFacetOutputConfigInput`, `TopicFacetClusteringInput`,
+  `TopicFacetDisplayInput`).
+- `TopicMapDetail` and `TopicFacetDetail`: the map or facet (`map` / `facet`,
+  flattened) plus `url`, `revision` (the `if_revision` of the next edit),
+  `automatic_processing` and, for maps, `refresh` (`TopicMapRefresh`, with
+  `TopicMapRefreshAttempt`s) or, for facets, `output_definition` and
+  `output_config`. These fields are `None` from servers older than this spec.
+- `GetTopicMapParams::refresh_request_id`: report the attempts of a manual
+  refresh through `get_map`.
+- Response enums `TopicFacetClusteringMode` (`Global`, `PerLabel`) and
+  `TopicFacetLabelColor` (`Violet`, `Blue`, `Amber`, `Pink`, `Green`, `Teal`).
+- `create_map`, `create_facet` and `refresh_map` are retried like idempotent
+  requests (also on 5xx and timeouts): their required `request_id` makes the
+  server replay a repeated request instead of applying it twice. So is
+  `preview_map`, which changes nothing.
+- `TopicWindow` is also `Serialize`, for the windows of previews and
+  snapshots.
+
+### Changed
+
+- **Breaking** (feature `unstable`): `unstable_topics.get_map` takes
+  `&GetTopicMapParams` and returns `TopicMapDetail` (was `TopicMap`); replace
+  `get_map(id)` with `get_map(id, &Default::default())` and read the map's
+  fields through `.map`. `unstable_topics.get_facet` returns
+  `TopicFacetDetail` (was `TopicFacet`); read them through `.facet`. The
+  `blocking` client changes in the same way.
+- The `unstable_topics` example prints a facet's clustering mode and label
+  count and a live map's refresh state.
+- The Topics docs say "public beta" (was "closed beta"), as the spec does.
+
 ## [0.14.2] - 2026-12-17
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-17.

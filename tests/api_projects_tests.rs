@@ -272,6 +272,11 @@ async fn api_key_summary_has_role() {
         .mount(&server)
         .await;
 
-    let key = &client.projects.get_api_keys("proj-1").await.unwrap().api_keys[0];
+    let key = &client
+        .projects
+        .get_api_keys("proj-1")
+        .await
+        .unwrap()
+        .api_keys[0];
     assert_eq!(key.role.as_deref(), Some("APPLICATION"));
 }
