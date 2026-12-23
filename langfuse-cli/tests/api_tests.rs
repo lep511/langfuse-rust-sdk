@@ -1491,3 +1491,403 @@ async fn unstable_billable_units_has_the_official_name() {
         );
     }
 }
+
+/// The organization's audit log export, under `organizations` and its
+/// `audit-log-export` alias.
+#[tokio::test]
+async fn audit_log_export() {
+    const PATH: &str = "/api/public/organizations/audit-log-export";
+    for resource in ["organizations", "audit-log-export"] {
+        let request = sent(&["api", resource, "get-audit-log-export"]).await;
+        assert_eq!(request.method.as_str(), "GET", "{resource}");
+        assert_eq!(request.url.path(), PATH);
+
+        let request = sent(&[
+            "api",
+            resource,
+            "upsert-audit-log-export",
+            "--type",
+            "S3",
+            "--bucket-name",
+            "audit",
+            "--region",
+            "eu-west-1",
+            "--auth-type",
+            "ROLE_ARN",
+            "--role-arn",
+            "arn:aws:iam::123456789012:role/langfuse-audit-export",
+            "--export-frequency",
+            "daily",
+            "--no-enabled",
+            "--force-path-style=false",
+            "--file-type",
+            "JSONL",
+            "--export-mode",
+            "FULL_HISTORY",
+            "--export-field-groups",
+            "audit_snapshots",
+            "--export-field-groups",
+            r#"["audit_query_details"]"#,
+        ])
+        .await;
+        assert_eq!(request.method.as_str(), "PUT");
+        assert_eq!(request.url.path(), PATH);
+        assert_eq!(
+            body_json(&request),
+            json!({
+                "type": "S3",
+                "bucketName": "audit",
+                "region": "eu-west-1",
+                "authType": "ROLE_ARN",
+                "roleArn": "arn:aws:iam::123456789012:role/langfuse-audit-export",
+                "exportFrequency": "daily",
+                "enabled": false,
+                "forcePathStyle": false,
+                "fileType": "JSONL",
+                "exportMode": "FULL_HISTORY",
+                "exportFieldGroups": ["audit_snapshots", "audit_query_details"]
+            })
+        );
+
+        let request = sent(&["api", resource, "delete-audit-log-export"]).await;
+        assert_eq!(request.method.as_str(), "DELETE");
+        assert_eq!(request.url.path(), PATH);
+    }
+
+    // Without --body-json the required fields are flags: local validation, exit 2.
+    let server = MockServer::start().await;
+    let output = api(
+        &server,
+        &[
+            "api",
+            "organizations",
+            "upsert-audit-log-export",
+            "--type",
+            "S3",
+        ],
+    )
+    .await;
+    assert_eq!(output.exit, Exit::Usage, "{output:?}");
+}
+
+#[tokio::test]
+async fn memberships_email_and_api_key_role() {
+    let request = sent(&[
+        "api",
+        "organizations",
+        "list-memberships",
+        "--email",
+        "Ada@example.com",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/organizations/memberships");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("email", "Ada@example.com")])
+    );
+
+    let request = sent(&[
+        "api",
+        "projects",
+        "create-api-key",
+        "p1",
+        "--name",
+        "ci",
+        "--role",
+        "SCORES_INGEST",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/projects/p1/apiKeys");
+    assert_eq!(
+        body_json(&request),
+        json!({"name": "ci", "role": "SCORES_INGEST"})
+    );
+
+    let server = MockServer::start().await;
+    let output = api(
+        &server,
+        &["api", "projects", "create-api-key", "p1", "--role", "OWNER"],
+    )
+    .await;
+    assert_eq!(output.exit, Exit::Usage, "{output:?}");
+}
+
+#[cfg(feature = "unstable")]
+#[tokio::test]
+async fn unstable_topic_facet_writes() {
+    for resource in ["unstable-topic-facets", "unstable-topics"] {
+        let request = sent(&[
+            "api",
+            resource,
+            "create",
+            "--request-id",
+            "req-1",
+            "--name",
+            "Intent",
+            "--prompt",
+            "What does the user want?",
+            "--output-definition",
+            r#"{"labels": {"mode": "fixed", "options": [{"name": "refund"}]}}"#,
+        ])
+        .await;
+        assert_eq!(request.method.as_str(), "POST", "{resource}");
+        assert_eq!(request.url.path(), "/api/public/unstable/topic-facets");
+        assert_eq!(
+            body_json(&request),
+            json!({
+                "requestId": "req-1",
+                "name": "Intent",
+                "prompt": "What does the user want?",
+                "outputDefinition": {"labels": {"mode": "fixed", "options": [{"name": "refund"}]}}
+            })
+        );
+
+        let request = sent(&[
+            "api",
+            resource,
+            "update",
+            "f1",
+            "--if-revision",
+            "rev-1",
+            "--output-definition",
+            r#"{"labels": null}"#,
+        ])
+        .await;
+        assert_eq!(request.method.as_str(), "PATCH");
+        assert_eq!(request.url.path(), "/api/public/unstable/topic-facets/f1");
+        assert_eq!(
+            body_json(&request),
+            json!({"ifRevision": "rev-1", "outputDefinition": {"labels": null}})
+        );
+    }
+}
+
+#[cfg(feature = "unstable")]
+#[tokio::test]
+async fn unstable_topic_map_writes() {
+    let request = sent(&[
+        "api",
+        "unstable-topic-map-previews",
+        "create",
+        "--window-from",
+        "2026-12-01T00:00:00Z",
+        "--window-to",
+        "2026-12-08T00:00:00Z",
+        "--filter",
+        "[]",
+        "--sample-limit",
+        "3",
+        "--facets",
+        r#"{"facetId": "f1", "version": 2}"#,
+    ])
+    .await;
+    assert_eq!(
+        request.url.path(),
+        "/api/public/unstable/topic-map-previews"
+    );
+    assert_eq!(
+        body_json(&request),
+        json!({
+            "window": {"from": "2026-12-01T00:00:00Z", "to": "2026-12-08T00:00:00Z"},
+            "filter": [],
+            "sampleLimit": 3,
+            "facets": [{"facetId": "f1", "version": 2}]
+        })
+    );
+
+    let request = sent(&[
+        "api",
+        "unstable-topic-maps",
+        "create",
+        "--kind",
+        "live",
+        "--request-id",
+        "req-2",
+        "--name",
+        "Support",
+        "--filter",
+        r#"{"column": "traceName", "type": "stringOptions", "operator": "any of", "value": ["support"]}"#,
+        "--sampling",
+        "0.5",
+        "--enabled",
+        "--facet-ids",
+        r#"["f1", "f2"]"#,
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/unstable/topic-maps");
+    assert_eq!(
+        body_json(&request),
+        json!({
+            "kind": "live",
+            "requestId": "req-2",
+            "name": "Support",
+            "filter": [{"column": "traceName", "type": "stringOptions", "operator": "any of", "value": ["support"]}],
+            "sampling": 0.5,
+            "enabled": true,
+            "facetIds": ["f1", "f2"]
+        })
+    );
+
+    let request = sent(&[
+        "api",
+        "unstable-topic-maps",
+        "create",
+        "--kind",
+        "snapshot",
+        "--request-id",
+        "req-3",
+        "--name",
+        "December",
+        "--filter",
+        "[]",
+        "--window-from",
+        "2026-12-01T00:00:00Z",
+        "--window-to",
+        "2026-12-08T00:00:00Z",
+        "--facets",
+        r#"[{"facetId": "f1", "version": 2}]"#,
+        "--summarize-limit",
+        "100",
+        "--summarize-selection",
+        "random",
+    ])
+    .await;
+    assert_eq!(
+        body_json(&request),
+        json!({
+            "kind": "snapshot",
+            "requestId": "req-3",
+            "name": "December",
+            "filter": [],
+            "window": {"from": "2026-12-01T00:00:00Z", "to": "2026-12-08T00:00:00Z"},
+            "facets": [{"facetId": "f1", "version": 2}],
+            "summarize": {"limit": 100, "selection": "random"}
+        })
+    );
+
+    let request = sent(&[
+        "api",
+        "unstable-topic-maps",
+        "update",
+        "live_1",
+        "--if-revision",
+        "rev-2",
+        "--no-enabled",
+    ])
+    .await;
+    assert_eq!(request.method.as_str(), "PATCH");
+    assert_eq!(request.url.path(), "/api/public/unstable/topic-maps/live_1");
+    assert_eq!(
+        body_json(&request),
+        json!({"ifRevision": "rev-2", "enabled": false})
+    );
+
+    for resource in ["unstable-topic-maps", "unstable-topics"] {
+        let request = sent(&[
+            "api",
+            resource,
+            "delete",
+            "snapshot_1",
+            "--if-revision",
+            "rev-3",
+            "--confirm",
+        ])
+        .await;
+        assert_eq!(request.method.as_str(), "DELETE", "{resource}");
+        assert_eq!(
+            request.url.path(),
+            "/api/public/unstable/topic-maps/snapshot_1"
+        );
+        assert_eq!(
+            body_json(&request),
+            json!({"ifRevision": "rev-3", "confirm": true})
+        );
+
+        let request = sent(&[
+            "api",
+            resource,
+            "create-refresh",
+            "live_1",
+            "--request-id",
+            "req-4",
+        ])
+        .await;
+        assert_eq!(request.method.as_str(), "POST");
+        assert_eq!(
+            request.url.path(),
+            "/api/public/unstable/topic-maps/live_1/refresh"
+        );
+        assert_eq!(body_json(&request), json!({"requestId": "req-4"}));
+    }
+
+    let request = sent(&[
+        "api",
+        "unstable-topic-maps",
+        "get",
+        "live_1",
+        "--refresh-request-id",
+        "req-4",
+    ])
+    .await;
+    assert_eq!(request.url.path(), "/api/public/unstable/topic-maps/live_1");
+    assert_eq!(
+        query_pairs(&request),
+        pairs(&[("refreshRequestId", "req-4")])
+    );
+
+    // Local validation (exit 2) before any request: delete needs --confirm, and the
+    // variant flags must match --kind.
+    let server = MockServer::start().await;
+    for args in [
+        &[
+            "api",
+            "unstable-topic-maps",
+            "delete",
+            "live_1",
+            "--if-revision",
+            "r",
+        ][..],
+        &[
+            "api",
+            "unstable-topic-maps",
+            "create",
+            "--kind",
+            "snapshot",
+            "--request-id",
+            "r",
+            "--name",
+            "n",
+            "--filter",
+            "[]",
+            "--window-from",
+            "2026-12-01T00:00:00Z",
+            "--window-to",
+            "2026-12-02T00:00:00Z",
+            "--facets",
+            "[]",
+            "--sampling",
+            "0.5",
+        ][..],
+        &[
+            "api",
+            "unstable-topic-maps",
+            "create",
+            "--kind",
+            "live",
+            "--request-id",
+            "r",
+            "--name",
+            "n",
+            "--filter",
+            "[]",
+            "--sampling",
+            "0.5",
+            "--facet-ids",
+            "f1",
+        ][..],
+    ] {
+        let output = api(&server, args).await;
+        assert_eq!(output.exit, Exit::Usage, "{args:?}: {output:?}");
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}

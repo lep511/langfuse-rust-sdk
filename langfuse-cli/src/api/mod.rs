@@ -250,6 +250,7 @@ macro_rules! resources {
 }
 
 pub mod annotation_queues;
+pub mod audit_log_export;
 pub mod comments;
 pub mod dataset_items;
 pub mod datasets;
@@ -287,6 +288,9 @@ resources! {
     stable {
         /// Annotation queues, their items and assignments
         AnnotationQueues(annotation_queues::Command),
+        /// Alias of the audit log export actions of `organizations`
+        #[command(name = "audit-log-export", hide = true)]
+        AuditLogExport(audit_log_export::AliasCommand),
         /// Comments on traces, observations, sessions and prompts
         Comments(comments::Command),
         /// Items of datasets
@@ -324,7 +328,7 @@ resources! {
         #[command(alias = "observations-v2")]
         Observations(observations::Command),
         /// The organization of an organization-scoped key: memberships, projects, API keys, LLM
-        /// connections, model definitions
+        /// connections, model definitions, audit log export
         Organizations(organizations::Command),
         /// Alias of the model actions of `organizations`
         #[command(name = "organization-models", hide = true)]
@@ -380,6 +384,8 @@ resources! {
         UnstableTopicAssignments(unstable_topics::AssignmentsCommand),
         /// Topics: facets (unstable API, public beta)
         UnstableTopicFacets(unstable_topics::FacetsCommand),
+        /// Topics: previews of topic maps (unstable API, public beta)
+        UnstableTopicMapPreviews(unstable_topics::PreviewsCommand),
         /// Topics: topic maps, live and snapshots (unstable API, public beta)
         UnstableTopicMaps(unstable_topics::MapsCommand),
         /// Topics: per-trace summaries (unstable API, public beta)
@@ -479,7 +485,7 @@ pub enum VersionsAction {
 }
 
 /// The API spec this CLI implements.
-pub const SPEC: &str = "OpenAPI spec of 2026-12-08 (Langfuse Cloud), via langfuse-rust-sdk";
+pub const SPEC: &str = "OpenAPI spec of 2026-12-23 (Langfuse Cloud), via langfuse-rust-sdk";
 
 /// Run `langfuse api …`.
 pub async fn run(api: &ApiArgs, globals: &GlobalArgs, io: &mut Io<'_>) -> Result<Exit> {

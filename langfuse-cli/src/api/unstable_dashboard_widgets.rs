@@ -76,7 +76,8 @@ struct UpdateFields {
         ]
     )]
     chart_type: Option<String>,
-    /// Chart config as a JSON object
+    /// Chart config as a JSON object: type, row_limit, show_value_labels, bins, defaultSort,
+    /// thresholds (number tiles), yScale (linear or log: line, area and vertical bar charts)
     #[arg(long, value_parser = json_object, value_name = "JSON")]
     chart_config: Option<Value>,
 }
@@ -129,7 +130,8 @@ resource! {
         List(List),
         /// Create a dashboard widget (place it with `unstable-dashboards add-placement`)
         #[command(after_help = "Body fields: name, view, dimensions, metrics, filters, chartType \
-            (required), description, chartConfig.")]
+            (required), description, chartConfig (type, row_limit, show_value_labels, bins, \
+            defaultSort, thresholds, yScale).")]
         Create(Create),
         /// Get a dashboard widget
         Get(Get),

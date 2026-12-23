@@ -1,5 +1,5 @@
 //! The `resource action` names of every operation match the official CLI's
-//! (its naming applied to the OpenAPI spec of 2026-12-08).
+//! (its naming applied to the OpenAPI spec of 2026-12-23).
 #![cfg(feature = "unstable")]
 
 mod common;
@@ -43,7 +43,7 @@ fn commands(entries: &[Value]) -> BTreeMap<String, Command> {
 async fn every_operation_has_the_official_command_name() {
     let fixture: Vec<Value> = serde_json::from_str(include_str!("fixtures/commands.json")).unwrap();
     let expected = commands(&fixture);
-    assert_eq!(expected.len(), 134);
+    assert_eq!(expected.len(), 144);
 
     let schema = common::run(&["--json", "api", "schema"]).await.json();
     let mut actual_entries = Vec::new();

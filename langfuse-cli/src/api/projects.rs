@@ -124,7 +124,7 @@ path_op! {
         "projects", "list-api-keys", "projects_getApiKeys",
         HttpMethod::Get, "/api/public/projects/{projectId}/apiKeys",
     )
-    .columns(&["id", "publicKey", "displaySecretKey", "note", "expiresAt", "lastUsedAt"]);
+    .columns(&["id", "publicKey", "displaySecretKey", "note", "role", "expiresAt", "lastUsedAt"]);
 }
 
 #[derive(Debug, Args)]
@@ -156,6 +156,10 @@ struct ApiKeyFields {
     /// Predefined secret key (sk-lf-…; needs --predefined-public-key)
     #[arg(long, requires = "predefined_public_key")]
     predefined_secret_key: Option<String>,
+    /// Permission set of the key; rejected unless the deployment enables role selection
+    /// [default: the default project API key permissions]
+    #[arg(long, value_parser = ["ADMIN", "MEMBER", "VIEWER", "APPLICATION", "SCORES_INGEST"])]
+    role: Option<String>,
 }
 
 impl Operation for CreateApiKey {
@@ -189,6 +193,7 @@ impl Operation for CreateApiKey {
             expires_at,
             public_key: f.predefined_public_key.clone(),
             secret_key: f.predefined_secret_key.clone(),
+            role: f.role.clone(),
         })
     }
 }

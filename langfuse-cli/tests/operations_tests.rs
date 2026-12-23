@@ -109,6 +109,6 @@ async fn every_operation_fills_its_path_parameters() {
             checked += 1;
         }
     }
-    let operations = if cfg!(feature = "unstable") { 134 } else { 112 };
+    let operations = if cfg!(feature = "unstable") { 144 } else { 115 };
     assert_eq!(checked, operations);
 }

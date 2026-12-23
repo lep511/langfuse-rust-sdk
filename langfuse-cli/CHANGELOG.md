@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.3.2 (2026-12-23)
+
+Updated to `langfuse-rust-sdk` 0.15.1 (the OpenAPI spec served by Langfuse
+Cloud on 2026-12-23), from 0.14.0. Operation count: 144, 29 of them unstable,
+up from 134 (22 unstable). The official CLI's newest contract (Langfuse
+4.98.0) does not have the 10 new operations yet; their names come from its
+naming rules (`src/contracts/naming.ts`) applied to this spec.
+
+- **New:** the organization's audit log export (organization-scoped key):
+  `organizations get-audit-log-export`, `upsert-audit-log-export` (the field
+  flags of `integrations upsert-blob-storage`, without `--project-id` and
+  `--export-source`, and with `--export-field-groups audit_snapshots|
+  audit_query_details`) and `delete-audit-log-export`. `audit-log-export
+  <action>` is an alias.
+- **New (unstable):** Topics writes:
+  - `unstable-topic-facets create` (`--request-id`, `--name`, `--prompt`,
+    `--description`, `--output-definition`, `--output-config`) and `update`
+    (`--if-revision`, `--prompt`, `--output-definition`, `--output-config`).
+  - `unstable-topic-maps create`, a union on `--kind`: `live` takes
+    `--sampling`, `--enabled` and `--facet-ids`, `snapshot` takes
+    `--window-from`, `--window-to`, `--facets` and `--summarize-limit` with
+    `--summarize-selection random|latest`; both take `--request-id`, `--name`
+    and `--filter` (`--filter '[]'` matches every trace).
+  - `unstable-topic-maps update` (`--if-revision`, `--name`, `--filter`,
+    `--sampling`, `--enabled`, `--facet-ids`), `delete` (`--if-revision` and
+    `--confirm`) and `create-refresh` (`--request-id`, a manual refresh of a
+    live map).
+  - `unstable-topic-map-previews create`: matching and sampled trace counts of
+    a map before saving it (`--window-from`, `--window-to`, `--filter`,
+    `--sampling`, `--sample-limit`, `--facets`).
+  - `unstable-topic-maps get --refresh-request-id`: the attempts of a manual
+    refresh.
+  - Aliases, from the official naming: `unstable-topics create` and `update`
+    (facets), `unstable-topics delete` and `create-refresh` (maps).
+- **New:** `organizations list-memberships --email` (case-insensitive) and
+  `projects create-api-key --role ADMIN|MEMBER|VIEWER|APPLICATION|SCORES_INGEST`
+  (rejected unless the deployment enables role selection). The API key tables
+  of `projects list-api-keys` and `organizations list-api-keys` show `role`.
+- Dashboard widget chart configs accept `thresholds` and `yScale` (`linear`
+  or `log`) in `--chart-config` and in `--body-json`; the help names them.
+- Fixed: the README's operation count (it said 120).
+
 ## 0.3.1 (2026-12-08)
 
 Updated to `langfuse-rust-sdk` 0.14.0 (the OpenAPI spec served by Langfuse

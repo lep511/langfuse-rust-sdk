@@ -7,7 +7,7 @@ the same `langfuse api <resource> <action>` commands, the same `skills`
 workflow, the same exit codes. It ships as one native binary (about 5 MB, no
 Node.js) and starts in milliseconds.
 
-- Every operation of the Langfuse public API (120, of which 21 are
+- Every operation of the Langfuse public API (144, of which 29 are
   `/api/public/unstable/*`) is a typed [clap 4](https://docs.rs/clap) command.
   The command names and aliases match the official CLI's.
 - Requests go through the SDK's HTTP client, which handles authentication,
@@ -149,7 +149,8 @@ OpenAPI tags and route versions also work as resource names (`scores-v3 list`,
   one JSON array (`--labels '["a","b"]'`).
 - Union bodies (`prompts create`, `evaluators create`, `unstable-dashboards
   add-placement`): `--type` selects the variant, and with it the variant's
-  required fields.
+  required fields. `unstable-topic-maps create` selects it with `--kind live`
+  or `--kind snapshot`.
 - `--body-json` and `--body-file` work on every operation with a body. They
   cannot be combined with field flags.
 
@@ -215,9 +216,11 @@ langfuse skills push ./skills/skill-name --exclude credentials.json --exclude pr
 
 ## Differences from the official CLI
 
-- **API versions.** Only the API spec of the SDK is supported: Langfuse 4.71.0
-  plus the newer Topics operations. There are no bundled snapshots and no
-  `--api-version`.
+- **API versions.** Only the API spec of the SDK is supported: the 134
+  operations of Langfuse 4.98.0, the official CLI's newest contract, plus the
+  10 added since (the organization's audit log export and the Topics writes),
+  named with the official CLI's naming rules. There are no bundled snapshots
+  and no `--api-version`.
   - `api versions` prints the spec this CLI targets.
   - `api versions detect` prints the server version from `/api/public/health`.
 - **Option placement.** `--curl`, `--show-secrets`, `--output`, `--format` and

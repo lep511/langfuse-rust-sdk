@@ -63,7 +63,7 @@ The `[lints]` table of `Cargo.toml` forbids `unsafe` and turns on the clippy lin
    - Booleans are `Option<bool>` with `num_args = 0..=1, require_equals = true, default_missing_value = "true"`, plus a hidden `--no-<flag>` combined with `args::tri_state`.
    - A flag whose values are one of the SDK's wire enums has the enum's type and `value_parser = args::wire::<T>(VALUES)`; `args::required` unwraps a flag that clap requires only without `--body-json` / `--body-file`.
 4. **Register it** as a variant of the resource's `resource!` enum. The variant's `///` comment is the help text.
-5. **Test it.** Update `tests/fixtures/commands.json` when the operation is new; `tests/commands_parity_tests.rs` compares it with `api schema --json`. Add a wiremock case to `tests/api_tests.rs` for the method, path, query and body. `tests/operations_tests.rs` already runs every operation with `--curl` and checks its method and path.
+5. **Test it.** Update `tests/fixtures/commands.json` when the operation is new; `tests/commands_parity_tests.rs` compares it with `api schema --json`. For an operation the official CLI's contract does not have yet, `python3 scripts/official_names.py` computes its name with the official naming rules (a port of its `src/contracts/naming.ts`) and `--write` adds it to the fixture. Add a wiremock case to `tests/api_tests.rs` for the method, path, query and body. `tests/operations_tests.rs` already runs every operation with `--curl` and checks its method and path.
 
 The variant name becomes the action name in kebab case. Resource aliases are `#[command(alias = …)]` on the `Resource` variant. An alias that covers only some actions is a hidden resource with its own `resource!` enum, like `scores-v3` and `prompt-version`.
 

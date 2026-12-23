@@ -60,6 +60,42 @@
     "action": "update-item"
   },
   {
+    "operationId": "auditLogExport_deleteAuditLogExport",
+    "key": "DELETE /api/public/organizations/audit-log-export",
+    "resource": "organizations",
+    "action": "delete-audit-log-export",
+    "aliases": [
+      {
+        "resource": "audit-log-export",
+        "action": "delete-audit-log-export"
+      }
+    ]
+  },
+  {
+    "operationId": "auditLogExport_getAuditLogExport",
+    "key": "GET /api/public/organizations/audit-log-export",
+    "resource": "organizations",
+    "action": "get-audit-log-export",
+    "aliases": [
+      {
+        "resource": "audit-log-export",
+        "action": "get-audit-log-export"
+      }
+    ]
+  },
+  {
+    "operationId": "auditLogExport_upsertAuditLogExport",
+    "key": "PUT /api/public/organizations/audit-log-export",
+    "resource": "organizations",
+    "action": "upsert-audit-log-export",
+    "aliases": [
+      {
+        "resource": "audit-log-export",
+        "action": "upsert-audit-log-export"
+      }
+    ]
+  },
+  {
     "operationId": "blobStorageIntegrations_deleteBlobStorageIntegration",
     "key": "DELETE /api/public/integrations/blob-storage/{id}",
     "resource": "integrations",
@@ -986,6 +1022,36 @@
     "action": "update-placement"
   },
   {
+    "operationId": "unstable_topics_createFacet",
+    "key": "POST /api/public/unstable/topic-facets",
+    "resource": "unstable-topic-facets",
+    "action": "create",
+    "aliases": [
+      {
+        "resource": "unstable-topics",
+        "action": "create"
+      }
+    ]
+  },
+  {
+    "operationId": "unstable_topics_createMap",
+    "key": "POST /api/public/unstable/topic-maps",
+    "resource": "unstable-topic-maps",
+    "action": "create"
+  },
+  {
+    "operationId": "unstable_topics_deleteMap",
+    "key": "DELETE /api/public/unstable/topic-maps/{mapId}",
+    "resource": "unstable-topic-maps",
+    "action": "delete",
+    "aliases": [
+      {
+        "resource": "unstable-topics",
+        "action": "delete"
+      }
+    ]
+  },
+  {
     "operationId": "unstable_topics_get",
     "key": "GET /api/public/unstable/topics/{topicStableId}",
     "resource": "unstable-topics",
@@ -1032,5 +1098,41 @@
     "key": "GET /api/public/unstable/topic-summaries",
     "resource": "unstable-topic-summaries",
     "action": "list"
+  },
+  {
+    "operationId": "unstable_topics_previewMap",
+    "key": "POST /api/public/unstable/topic-map-previews",
+    "resource": "unstable-topic-map-previews",
+    "action": "create"
+  },
+  {
+    "operationId": "unstable_topics_refreshMap",
+    "key": "POST /api/public/unstable/topic-maps/{mapId}/refresh",
+    "resource": "unstable-topic-maps",
+    "action": "create-refresh",
+    "aliases": [
+      {
+        "resource": "unstable-topics",
+        "action": "create-refresh"
+      }
+    ]
+  },
+  {
+    "operationId": "unstable_topics_updateFacet",
+    "key": "PATCH /api/public/unstable/topic-facets/{facetId}",
+    "resource": "unstable-topic-facets",
+    "action": "update",
+    "aliases": [
+      {
+        "resource": "unstable-topics",
+        "action": "update"
+      }
+    ]
+  },
+  {
+    "operationId": "unstable_topics_updateMap",
+    "key": "PATCH /api/public/unstable/topic-maps/{mapId}",
+    "resource": "unstable-topic-maps",
+    "action": "update"
   }
 ]

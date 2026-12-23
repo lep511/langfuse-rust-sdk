@@ -1,11 +1,16 @@
 //! `langfuse api organizations` (organization-scoped key) and the membership
-//! actions shared with `langfuse api projects`.
+//! actions shared with `langfuse api projects`. The audit log export actions
+//! are in [`audit_log_export`](crate::api::audit_log_export).
 
 use clap::Args;
+use langfuse_rust_sdk::api::organizations::GetMembershipsParams;
 use langfuse_rust_sdk::models::organizations::{
     DeleteMembershipRequest, MembershipRequest, MembershipRole,
 };
 
+use crate::api::audit_log_export::{
+    self, DeleteAuditLogExport, GetAuditLogExport, UpsertAuditLogExport,
+};
 use crate::api::llm_connections::{DeleteOrganization, ListOrganization, UpsertOrganization};
 use crate::api::organization_models;
 use crate::args::{BodyChannel, required, wire};
@@ -92,13 +97,28 @@ impl UserBody {
     }
 }
 
-path_op! {
-    ListMemberships {}
-    meta = OperationMeta::new(
-        "organizations", "list-memberships", "organizations_getOrganizationMemberships",
-        HttpMethod::Get, "/api/public/organizations/memberships",
+#[derive(Debug, Args)]
+pub struct ListMemberships {
+    /// Only the membership of the user with this email (case-insensitive)
+    #[arg(long, help_heading = "Query")]
+    email: Option<String>,
+}
+
+impl Operation for ListMemberships {
+    const META: OperationMeta = OperationMeta::new(
+        "organizations",
+        "list-memberships",
+        "organizations_getOrganizationMemberships",
+        HttpMethod::Get,
+        "/api/public/organizations/memberships",
     )
     .columns(&["userId", "role", "email", "name"]);
+
+    fn prepare(&self, _ctx: &mut Context<'_>) -> Result<PreparedRequest> {
+        PreparedRequest::new(&Self::META).query(&GetMembershipsParams {
+            email: self.email.clone(),
+        })
+    }
 }
 
 #[derive(Debug, Args)]
@@ -158,7 +178,7 @@ path_op! {
         "organizations", "list-api-keys", "organizations_getOrganizationApiKeys",
         HttpMethod::Get, "/api/public/organizations/apiKeys",
     )
-    .columns(&["id", "publicKey", "displaySecretKey", "note", "expiresAt", "lastUsedAt"]);
+    .columns(&["id", "publicKey", "displaySecretKey", "note", "role", "expiresAt", "lastUsedAt"]);
 }
 
 resource! {
@@ -190,5 +210,12 @@ resource! {
         GetModel(organization_models::Get),
         /// Delete an organization model (models maintained by Langfuse cannot be deleted)
         DeleteModel(organization_models::Delete),
+        /// Get the organization's audit log export (404 when there is none)
+        GetAuditLogExport(GetAuditLogExport),
+        /// Create or update the organization's audit log export
+        #[command(after_help = audit_log_export::UPSERT_AFTER_HELP)]
+        UpsertAuditLogExport(UpsertAuditLogExport),
+        /// Delete the organization's audit log export (404 when there is none)
+        DeleteAuditLogExport(DeleteAuditLogExport),
     }
 }
