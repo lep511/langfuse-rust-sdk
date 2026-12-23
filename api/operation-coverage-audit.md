@@ -175,3 +175,15 @@ and `api_unstable_topics_tests::create_facet_with_labels_and_output_config`.
 | 139 | UnstableTopics | `unstable_topics_updateMap` | `PATCH /api/public/unstable/topic-maps/{mapId}` | `unstable_topics.update_map` | `api_unstable_topics_tests::update_map_sends_only_the_changed_fields` |
 | 140 | UnstableTopics | `unstable_topics_deleteMap` | `DELETE /api/public/unstable/topic-maps/{mapId}` | `unstable_topics.delete_map` | `api_unstable_topics_tests::delete_map_sends_revision_and_confirmation` |
 | 141 | UnstableTopics | `unstable_topics_refreshMap` | `POST /api/public/unstable/topic-maps/{mapId}/refresh` | `unstable_topics.refresh_map` | `api_unstable_topics_tests::refresh_map_returns_the_accepted_runs` |
+
+## 2026-12-23
+
+The audit log export of the organization (organization-scoped API key).
+`unstableDashboardWidgetChartConfig` and its `Input` gained `yScale`
+(`DashboardWidgetChartConfig::y_scale`); no operation changed.
+
+| # | Tag | operationId | Method + path | SDK method | wiremock test |
+|---|---|---|---|---|---|
+| 142 | AuditLogExport | `auditLogExport_getAuditLogExport` | `GET /api/public/organizations/audit-log-export` | `audit_log_export.get` | `api_audit_log_export_tests::get_export` |
+| 143 | AuditLogExport | `auditLogExport_upsertAuditLogExport` | `PUT /api/public/organizations/audit-log-export` | `audit_log_export.upsert` | `api_audit_log_export_tests::upsert_export_uses_put` |
+| 144 | AuditLogExport | `auditLogExport_deleteAuditLogExport` | `DELETE /api/public/organizations/audit-log-export` | `audit_log_export.delete` | `api_audit_log_export_tests::delete_export` |

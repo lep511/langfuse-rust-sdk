@@ -1,6 +1,6 @@
 //! Organization overview: projects with their members, organization members,
-//! organization API keys, the organization's model definitions and the status
-//! of the blob storage exports.
+//! organization API keys, the organization's model definitions, the status
+//! of the blob storage exports and the audit log export.
 //!
 //! **Read-only:** writes no data.
 //!
@@ -11,7 +11,8 @@
 //! explains what is missing and exits successfully.
 //!
 //! **Docs:** <https://langfuse.com/docs/administration/scim-and-org-api>,
-//! <https://langfuse.com/docs/api-and-data-platform/features/export-to-blob-storage>
+//! <https://langfuse.com/docs/api-and-data-platform/features/export-to-blob-storage>,
+//! <https://langfuse.com/docs/administration/audit-logs>
 //!
 //! ```sh
 //! LANGFUSE_PUBLIC_KEY=pk-lf-<org key> LANGFUSE_SECRET_KEY=sk-lf-<org key> \
@@ -140,6 +141,40 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(error) = &status.last_error {
             println!("    last error: {error}");
         }
+    }
+
+    // The organization's audit log events (its own and those of every
+    // project), exported to a bucket. There is at most one export: 404 means
+    // none is configured, 403 that the plan lacks the audit-logs entitlement.
+    println!("\n=== Audit log export ===");
+    match client.audit_log_export.get().await {
+        Ok(export) => {
+            println!(
+                "  {:?} bucket {} (prefix '{}') every {:?} as {:?}, {}, status {:?}, last sync {}",
+                export.r#type,
+                export.bucket_name,
+                export.prefix,
+                export.export_frequency,
+                export.file_type,
+                if export.enabled {
+                    "enabled"
+                } else {
+                    "disabled"
+                },
+                export.sync_status,
+                export
+                    .last_sync_at
+                    .map(|t| t.to_rfc3339())
+                    .unwrap_or_else(|| "never".into()),
+            );
+            println!("  optional field groups: {:?}", export.export_field_groups);
+            if let Some(error) = &export.last_error {
+                println!("    last error: {error}");
+            }
+        }
+        Err(LangfuseError::NotFound { .. }) => println!("  none configured"),
+        Err(err @ LangfuseError::AccessDenied { .. }) => println!("  not available ({err})"),
+        Err(err) => return Err(err.into()),
     }
 
     Ok(())

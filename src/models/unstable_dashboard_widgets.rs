@@ -118,6 +118,14 @@ wire_enum!(DashboardWidgetThresholdOperator, "SCREAMING_SNAKE_CASE", {
     Neq,
 });
 
+wire_enum!(
+    /// Y axis scale of line, area and vertical bar charts. `Log` draws a
+    /// symmetric log axis, so wide ranges stay readable.
+    DashboardWidgetYScale, "lowercase", {
+    Linear,
+    Log,
+});
+
 /// A threshold line for charts, or a colour rule for number tiles.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DashboardWidgetChartThreshold {
@@ -145,6 +153,8 @@ pub struct DashboardWidgetChartConfig {
     pub default_sort: Option<DashboardWidgetDefaultSort>,
     /// Number tiles: colour thresholds.
     pub thresholds: Option<Vec<DashboardWidgetChartThreshold>>,
+    /// Line, area and vertical bar charts; `None` means linear.
+    pub y_scale: Option<DashboardWidgetYScale>,
 }
 
 /// Chart configuration of a request. `type` defaults to the widget's chart type.
@@ -163,6 +173,9 @@ pub struct DashboardWidgetChartConfigInput {
     pub default_sort: Option<DashboardWidgetDefaultSort>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thresholds: Option<Vec<DashboardWidgetChartThreshold>>,
+    /// Line, area and vertical bar charts; `None` means linear.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub y_scale: Option<DashboardWidgetYScale>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

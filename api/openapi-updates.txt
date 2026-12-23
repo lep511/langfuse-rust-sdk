@@ -443,3 +443,29 @@ Changed (4)
   ~ GET /api/public/unstable/topic-facets/{facetId}: description changed
 
 Operations: 134 -> 141 (22 -> 29 unstable), schemas: 387 -> 425
+
+==============================================================================
+2026-12-23 12:59:06 +0000
+Source: https://cloud.langfuse.com/generated/api/openapi.yml
+Target: api/openapi.yml
+==============================================================================
+
+New operations (3)
+  + GET /api/public/organizations/audit-log-export (auditLogExport_getAuditLogExport)
+  + PUT /api/public/organizations/audit-log-export (auditLogExport_upsertAuditLogExport)
+  + DELETE /api/public/organizations/audit-log-export (auditLogExport_deleteAuditLogExport)
+
+New schemas (4)
+  + AuditLogExportFieldGroup: enum audit_snapshots, audit_query_details
+  + UpsertAuditLogExportRequest: object with 17 properties
+  + AuditLogExportResponse: object with 27 properties
+  + unstableDashboardWidgetYScale: enum linear, log
+
+New properties (2)
+  + unstableDashboardWidgetChartConfig.yScale: unstableDashboardWidgetYScale, nullable
+  + unstableDashboardWidgetChartConfigInput.yScale: unstableDashboardWidgetYScale, nullable
+
+Changed (1)
+  ~ unstableDashboardWidgetChartConfig: description changed
+
+Operations: 141 -> 144 (29 unstable), schemas: 425 -> 429

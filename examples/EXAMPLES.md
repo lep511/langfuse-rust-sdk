@@ -1161,8 +1161,8 @@ missing and exit successfully.
 
 An overview of an organization: its projects with their members and roles,
 the organization members, the organization's API keys, its model definitions
-(prices shared by every project), and the blob storage exports with the state
-of their last sync.
+(prices shared by every project), the blob storage exports with the state
+of their last sync, and the audit log export, if the organization has one.
 
 ```sh
 cargo run --example organization_admin
@@ -1175,9 +1175,15 @@ cargo run --example organization_admin
   `organizations.get_project_memberships`, `organizations.get_memberships`,
   `organizations.get_api_keys`, `organization_models.list` →
   `GET /api/public/organizations/models`, `blob_storage_integrations.list` →
-  `GET /api/public/integrations/blob-storage`, `get_status`.
+  `GET /api/public/integrations/blob-storage`, `get_status`,
+  `audit_log_export.get` → `GET /api/public/organizations/audit-log-export`.
+- **Good to know:** `audit_log_export.get` answers 404 when no export is
+  configured, which the example reports as "none configured". The export is
+  created with `audit_log_export.upsert` (`UpsertAuditLogExportRequest`) and
+  removed with `audit_log_export.delete`.
 - **Docs:** [SCIM and Org API](https://langfuse.com/docs/administration/scim-and-org-api),
-  [Export to blob storage](https://langfuse.com/docs/api-and-data-platform/features/export-to-blob-storage)
+  [Export to blob storage](https://langfuse.com/docs/api-and-data-platform/features/export-to-blob-storage),
+  [Audit logs](https://langfuse.com/docs/administration/audit-logs)
 
 With a project key:
 

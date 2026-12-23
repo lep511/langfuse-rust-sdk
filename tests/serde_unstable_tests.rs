@@ -159,6 +159,39 @@ fn dashboard_widget_enums() {
         ],
         DashboardWidgetThresholdOperator::Unknown,
     );
+    assert_enum(
+        &[
+            (DashboardWidgetYScale::Linear, "linear"),
+            (DashboardWidgetYScale::Log, "log"),
+        ],
+        DashboardWidgetYScale::Unknown,
+    );
+}
+
+#[test]
+fn chart_config_y_scale() {
+    use langfuse_rust_sdk::models::unstable_dashboard_widgets::*;
+    let input = DashboardWidgetChartConfigInput {
+        r#type: Some(DashboardWidgetChartType::LineTimeSeries),
+        y_scale: Some(DashboardWidgetYScale::Log),
+        ..Default::default()
+    };
+    assert_eq!(
+        serde_json::to_value(&input).unwrap(),
+        json!({"type": "LINE_TIME_SERIES", "yScale": "log"})
+    );
+
+    let config: DashboardWidgetChartConfig =
+        serde_json::from_value(json!({"type": "VERTICAL_BAR", "yScale": "log"})).unwrap();
+    assert_eq!(config.y_scale, Some(DashboardWidgetYScale::Log));
+    // Absent (servers older than the spec) or null means linear.
+    for wire in [
+        json!({"type": "AREA_TIME_SERIES"}),
+        json!({"type": "AREA_TIME_SERIES", "yScale": null}),
+    ] {
+        let config: DashboardWidgetChartConfig = serde_json::from_value(wire).unwrap();
+        assert_eq!(config.y_scale, None);
+    }
 }
 
 #[test]

@@ -76,6 +76,43 @@ pub mod annotation_queues {
     }
 }
 
+/// Blocking clients of [`crate::api::audit_log_export`].
+pub mod audit_log_export {
+    #![allow(unused_imports)]
+    pub use crate::api::audit_log_export::*;
+    use crate::blocking::{BlockingPages, Runtime};
+    use crate::error::LangfuseError;
+    use crate::http::HttpClient;
+    use crate::models::audit_log_export::{AuditLogExportResponse, UpsertAuditLogExportRequest};
+    use crate::models::blob_storage_integrations::BlobStorageIntegrationDeletionResponse;
+    use std::sync::Arc;
+
+    /// Blocking version of [`AuditLogExportClient`](crate::api::audit_log_export::AuditLogExportClient).
+    #[derive(Clone)]
+    pub struct AuditLogExportClient {
+        pub(crate) inner: crate::api::audit_log_export::AuditLogExportClient,
+        pub(crate) runtime: std::sync::Arc<Runtime>,
+    }
+
+    impl std::fmt::Debug for AuditLogExportClient {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("AuditLogExportClient")
+                .finish_non_exhaustive()
+        }
+    }
+
+    impl AuditLogExportClient {
+        crate::blocking::blocking_methods! {
+            /// Blocking [`get`](crate::api::audit_log_export::AuditLogExportClient::get).
+            fn get(&self) -> Result<AuditLogExportResponse, LangfuseError>;
+            /// Blocking [`upsert`](crate::api::audit_log_export::AuditLogExportClient::upsert).
+            fn upsert(&self, req: &UpsertAuditLogExportRequest) -> Result<AuditLogExportResponse, LangfuseError>;
+            /// Blocking [`delete`](crate::api::audit_log_export::AuditLogExportClient::delete).
+            fn delete(&self) -> Result<BlobStorageIntegrationDeletionResponse, LangfuseError>;
+        }
+    }
+}
+
 /// Blocking clients of [`crate::api::blob_storage_integrations`].
 pub mod blob_storage_integrations {
     #![allow(unused_imports)]
@@ -1505,6 +1542,8 @@ pub struct LangfuseClient {
     pub feedback: feedback::FeedbackClient,
     /// Manage annotation queues and their items.
     pub annotation_queues: annotation_queues::AnnotationQueuesClient,
+    /// Audit log export of the organization.
+    pub audit_log_export: audit_log_export::AuditLogExportClient,
     /// Blob storage integration configuration.
     pub blob_storage_integrations: blob_storage_integrations::BlobStorageIntegrationsClient,
     /// Manage automated evaluation rules.
@@ -1612,6 +1651,10 @@ impl LangfuseClient {
             },
             annotation_queues: annotation_queues::AnnotationQueuesClient {
                 inner: client.annotation_queues.clone(),
+                runtime: std::sync::Arc::clone(&runtime),
+            },
+            audit_log_export: audit_log_export::AuditLogExportClient {
+                inner: client.audit_log_export.clone(),
                 runtime: std::sync::Arc::clone(&runtime),
             },
             blob_storage_integrations: blob_storage_integrations::BlobStorageIntegrationsClient {

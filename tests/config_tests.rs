@@ -161,6 +161,7 @@ fn client_with_custom_config() {
     let _ = &client.comments;
     let _ = &client.feedback;
     let _ = &client.annotation_queues;
+    let _ = &client.audit_log_export;
     let _ = &client.blob_storage_integrations;
     let _ = &client.evaluation_rules;
     let _ = &client.evaluators;

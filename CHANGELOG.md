@@ -4,6 +4,46 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [0.15.1] - 2026-12-23
+
+`api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-23:
+the organization's audit log export, and a log scale for dashboard widget
+charts. Operation count: 144 operations (29 unstable), up from 141.
+
+### Added
+
+- `audit_log_export` client for the organization's export of audit log
+  events (its own and those of all its projects) to S3, S3-compatible, Azure
+  Blob Storage or Google Cloud Storage. It needs an organization-scoped API
+  key:
+  - `get` (`GET /api/public/organizations/audit-log-export`) returns
+    `AuditLogExportResponse`: storage settings, `sync_status`, last and next
+    sync, last error and the IAM role details (`external_id`,
+    `cross_account_role_arn`). An organization without an export answers
+    404 (`LangfuseError::NotFound`).
+  - `upsert` (`PUT`, `UpsertAuditLogExportRequest::new(..)` with the required
+    fields) creates or updates the export; it needs the audit-logs and
+    scheduled-blob-exports entitlements. A first save with `ROLE_ARN`
+    stores the export disabled until the role trusts the returned
+    `external_id`.
+  - `delete` (`DELETE`) returns `BlobStorageIntegrationDeletionResponse`.
+  - The export reuses the blob storage enums (`BlobStorageIntegrationType`,
+    `BlobStorageExportFrequency`, `BlobStorageSyncStatus`, ...) and adds the
+    response enum `AuditLogExportFieldGroup` (`AuditSnapshots`,
+    `AuditQueryDetails`): the optional columns beyond the core ones.
+  - The `blocking` client has the same methods.
+- `y_scale` (`DashboardWidgetYScale`: `Linear`, `Log`) on
+  `DashboardWidgetChartConfig` and `DashboardWidgetChartConfigInput`
+  (feature `unstable`): the Y axis of line, area and vertical bar charts.
+  `None` means linear, as it does from servers older than this spec. Struct
+  literals of `DashboardWidgetChartConfigInput` need `..Default::default()`
+  if they did not have it.
+
+### Changed
+
+- The `organization_admin` example also prints the audit log export, or
+  "none configured".
+
 ## [0.15.0] - 2026-12-18
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-18:

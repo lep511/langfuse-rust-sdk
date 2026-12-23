@@ -4,7 +4,7 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 
 ## Features
 
-- Covers all 141 operations of the Langfuse public API (`openapi.yml`); the 29 unstable ones are behind the `unstable` feature
+- Covers all 144 operations of the Langfuse public API (`openapi.yml`); the 29 unstable ones are behind the `unstable` feature
 - Async API built on `reqwest` + `tokio`, plus a blocking client for programs without a runtime (feature `blocking`)
 - Typed models with `serde`, including tagged unions (`ScoreV3` on `dataType`, `Prompt` on `type`, `Evaluator` on `type`, ...)
 - Response enums tolerate new server values (`Unknown` variant)
@@ -47,6 +47,7 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 | `comments` | Create, list (page), get |
 | `feedback` | Submit |
 | `annotation_queues` | Queues (create, list, get), items (create, list, get, update, delete), assignments (create, delete) |
+| `audit_log_export` | Get, upsert, delete the organization's audit log export |
 | `blob_storage_integrations` | List, upsert, get status, delete |
 | `evaluation_rules` | Create, list (cursor), get, update, delete |
 | `evaluators` | Create, list (cursor), get, update, delete, list versions |
@@ -60,7 +61,7 @@ Rust SDK for the [Langfuse](https://langfuse.com) LLM observability API.
 | `unstable_dashboards` | Dashboards and placements (feature `unstable`) |
 | `unstable_topics` | Topic maps (preview, create, update, refresh, delete), facets (create, update), topics, summaries, assignments (feature `unstable`) |
 
-Organization-level endpoints (`organizations`, `organization_models`, `scim`, `blob_storage_integrations`, project API keys, organization LLM connections) need an organization-scoped API key.
+Organization-level endpoints (`organizations`, `organization_models`, `scim`, `audit_log_export`, `blob_storage_integrations`, project API keys, organization LLM connections) need an organization-scoped API key.
 
 The clients follow `api/openapi.yml`, a copy of the spec served by Langfuse Cloud. [`API-UPDATE-CHECK.md`](API-UPDATE-CHECK.md) explains how to check whether it is out of date (`python3 scripts/update_openapi.py --dry-run`) and how to implement what changed.
 
@@ -173,7 +174,7 @@ LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-... cargo run --example 
 | [`code_evaluators`](examples/code_evaluators.rs) | Create a code evaluator (TypeScript, then Python as version 2) for a disabled observation rule and a disabled trace rule, then ask whether to delete them |
 | [`prompt_labels`](examples/prompt_labels.rs) | Create prompt versions in a folder, promote one to `production`, filter, and delete |
 | [`llm_connections`](examples/llm_connections.rs) | List LLM connections; optionally upsert and delete a temporary one |
-| [`organization_admin`](examples/organization_admin.rs) | Projects, members, API keys, organization model definitions and blob storage exports (organization key, read-only) |
+| [`organization_admin`](examples/organization_admin.rs) | Projects, members, API keys, organization model definitions, blob storage exports and the audit log export (organization key, read-only) |
 | [`scim_users`](examples/scim_users.rs) | SCIM provider config and paginated user and group lists (organization key, read-only) |
 | [`dashboards`](examples/dashboards.rs) | Build a dashboard with three widgets, pause so you can open it in the UI, then delete it (`--features unstable`) |
 | [`observe`](examples/observe.rs) | Trace an agent, a retriever, a streamed generation and a failing tool with `#[observe]`, with skills (`--features macros`, writes one trace) |

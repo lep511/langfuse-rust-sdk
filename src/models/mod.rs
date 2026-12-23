@@ -8,6 +8,7 @@
 mod macros;
 
 pub mod annotation_queues;
+pub mod audit_log_export;
 pub mod blob_storage_integrations;
 pub mod comments;
 pub mod dataset_items;

@@ -282,6 +282,7 @@ pub use retry::RetryPolicy;
 use std::sync::{Arc, OnceLock};
 
 use crate::api::annotation_queues::AnnotationQueuesClient;
+use crate::api::audit_log_export::AuditLogExportClient;
 use crate::api::blob_storage_integrations::BlobStorageIntegrationsClient;
 use crate::api::comments::CommentsClient;
 use crate::api::dataset_items::DatasetItemsClient;
@@ -360,6 +361,8 @@ pub struct LangfuseClient {
     pub feedback: FeedbackClient,
     /// Manage annotation queues and their items.
     pub annotation_queues: AnnotationQueuesClient,
+    /// Audit log export of the organization.
+    pub audit_log_export: AuditLogExportClient,
     /// Blob storage integration configuration.
     pub blob_storage_integrations: BlobStorageIntegrationsClient,
     /// Manage automated evaluation rules.
@@ -521,6 +524,9 @@ impl LangfuseClient {
                 http: Arc::clone(&http),
             },
             annotation_queues: AnnotationQueuesClient {
+                http: Arc::clone(&http),
+            },
+            audit_log_export: AuditLogExportClient {
                 http: Arc::clone(&http),
             },
             blob_storage_integrations: BlobStorageIntegrationsClient {

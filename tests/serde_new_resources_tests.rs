@@ -189,6 +189,25 @@ fn blob_storage_enums() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
+//  Audit log export
+// ═══════════════════════════════════════════════════════════════════════
+
+#[test]
+fn audit_log_export_enums() {
+    use langfuse_rust_sdk::models::audit_log_export::*;
+    assert_enum(
+        &[
+            (AuditLogExportFieldGroup::AuditSnapshots, "audit_snapshots"),
+            (
+                AuditLogExportFieldGroup::AuditQueryDetails,
+                "audit_query_details",
+            ),
+        ],
+        AuditLogExportFieldGroup::Unknown,
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════
 //  Evaluation rules & shared evaluation types
 // ═══════════════════════════════════════════════════════════════════════
 
