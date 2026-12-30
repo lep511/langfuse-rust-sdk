@@ -52,7 +52,8 @@ pub struct CreateApiKeyRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<DateTime<Utc>>,
     /// Permission set for the key (e.g. `ADMIN`, `MEMBER`, `VIEWER`,
-    /// `APPLICATION`, `SCORES_INGEST`). Requires role selection to be enabled.
+    /// `APPLICATION`, `SCORES_INGEST`). `None` gives the default project API
+    /// key permissions (`LEGACY_PROJECT_API_KEY`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
     /// Custom public key (`pk-lf-...`); must be sent together with `secret_key`.

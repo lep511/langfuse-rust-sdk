@@ -58,6 +58,8 @@ async fn list_dashboards_parses_both_placement_types() {
 #[tokio::test]
 async fn create_dashboard() {
     let (client, server) = test_client().await;
+    let mut response = dashboard_json();
+    response["defaultDateRange"] = json!("7d");
     Mock::given(method("POST"))
         .and(path(BASE))
         .and(body_json(json!({
@@ -65,14 +67,15 @@ async fn create_dashboard() {
             "definition": {"widgets": [
                 {"type": "widget", "id": "pl-1", "widgetId": "w-1", "x": 0, "y": 0, "width": 6, "height": 6}
             ]},
-            "filters": [{"column": "environment", "operator": "any of", "type": "stringOptions", "value": ["production"]}]
+            "filters": [{"column": "environment", "operator": "any of", "type": "stringOptions", "value": ["production"]}],
+            "defaultDateRange": "7d"
         })))
-        .respond_with(json(200, dashboard_json()))
+        .respond_with(json(200, response))
         .expect(1)
         .mount(&server)
         .await;
 
-    client
+    let dashboard = client
         .unstable_dashboards
         .create(&CreateDashboardRequest {
             name: "Costs".into(),
@@ -94,9 +97,11 @@ async fn create_dashboard() {
                 value: Some(json!(["production"])),
                 key: None,
             }]),
+            default_date_range: Some("7d".into()),
         })
         .await
         .unwrap();
+    assert_eq!(dashboard.default_date_range.as_deref(), Some("7d"));
 }
 
 #[tokio::test]
@@ -124,6 +129,8 @@ async fn get_update_delete_dashboard() {
 
     let dashboard = client.unstable_dashboards.get("d-1").await.unwrap();
     assert_eq!(dashboard.filters.len(), 1);
+    // Servers older than the 2026-12-30 spec omit `defaultDateRange`.
+    assert_eq!(dashboard.default_date_range, None);
     client
         .unstable_dashboards
         .update(
@@ -137,6 +144,59 @@ async fn get_update_delete_dashboard() {
         .unwrap();
     let deleted = client.unstable_dashboards.delete("d-1").await.unwrap();
     assert_eq!(deleted.message, "Dashboard deleted");
+}
+
+#[tokio::test]
+async fn update_dashboard_sets_or_removes_default_date_range() {
+    let (client, server) = test_client().await;
+    let mut saved = dashboard_json();
+    saved["defaultDateRange"] = json!("1735689600000-1735776000000");
+    let mut removed = dashboard_json();
+    removed["defaultDateRange"] = Value::Null;
+    Mock::given(method("PATCH"))
+        .and(path(format!("{BASE}/d-1")))
+        .and(body_json(
+            json!({"defaultDateRange": "1735689600000-1735776000000"}),
+        ))
+        .respond_with(json(200, saved))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("PATCH"))
+        .and(path(format!("{BASE}/d-1")))
+        .and(body_json(json!({"defaultDateRange": null})))
+        .respond_with(json(200, removed))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let set = client
+        .unstable_dashboards
+        .update(
+            "d-1",
+            &UpdateDashboardRequest {
+                default_date_range: Some(Some("1735689600000-1735776000000".into())),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        set.default_date_range.as_deref(),
+        Some("1735689600000-1735776000000")
+    );
+    let cleared = client
+        .unstable_dashboards
+        .update(
+            "d-1",
+            &UpdateDashboardRequest {
+                default_date_range: Some(None),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(cleared.default_date_range, None);
 }
 
 #[tokio::test]

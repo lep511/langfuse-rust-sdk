@@ -177,6 +177,7 @@ async fn build(client: &LangfuseClient, created: &mut Created) -> Result<String,
             description: Some("Created by the Rust SDK; deleted when the example ends".into()),
             definition: None,
             filters,
+            default_date_range: None,
         })
         .await?;
     created.dashboard_id = Some(dashboard.id.clone());

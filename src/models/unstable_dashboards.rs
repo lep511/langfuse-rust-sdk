@@ -125,6 +125,10 @@ pub struct Dashboard {
     pub definition: DashboardDefinition,
     /// Dashboard-level filters applied to every widget.
     pub filters: Vec<DashboardWidgetFilter>,
+    /// The time range the dashboard opens on when its URL has no `dateRange`
+    /// (format of [`CreateDashboardRequest::default_date_range`]). `None`
+    /// when the dashboard has no saved range.
+    pub default_date_range: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -137,6 +141,11 @@ pub struct CreateDashboardRequest {
     pub definition: Option<DashboardDefinition>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub filters: Option<Vec<DashboardWidgetFilter>>,
+    /// The time range the dashboard opens on when its URL has no `dateRange`:
+    /// a rolling preset (`5m`, `30m`, `1h`, `3h`, `1d`, `7d`, `30d`, `90d`,
+    /// `1y`) or a fixed `<fromMs>-<toMs>` in Unix milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_date_range: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -150,6 +159,10 @@ pub struct UpdateDashboardRequest {
     pub definition: Option<DashboardDefinition>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub filters: Option<Vec<DashboardWidgetFilter>>,
+    /// `None` keeps the saved range, `Some(None)` removes it, `Some(Some(_))`
+    /// sets it (format of [`CreateDashboardRequest::default_date_range`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_date_range: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

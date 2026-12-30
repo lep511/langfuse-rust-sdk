@@ -84,6 +84,7 @@ async fn main() -> Result<(), BoxError> {
             description: Some("Created by unstable_dashboards example".into()),
             definition: None,
             filters: None,
+            default_date_range: None,
         })
         .await?;
     println!("  Dashboard: {} (id: {})", dashboard.name, dashboard.id);

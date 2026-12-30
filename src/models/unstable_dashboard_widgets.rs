@@ -50,11 +50,18 @@ wire_enum!(DashboardMultiQuerySortDirection, "lowercase", {
 });
 
 wire_enum!(
-    /// Time buckets of a multi-query chart: chosen by the analytics query, or
-    /// the dashboard's time interval.
+    /// Time-series bucket size of a multi-query chart. `Auto` lets the
+    /// analytics query choose one and `Dashboard` uses the dashboard's time
+    /// interval, both from the time range. `Hour`, `Day`, `Week` and `Month`
+    /// fix the bucket size; a range that would need more than 366 buckets is
+    /// shown with the next coarser size.
     DashboardTimeBuckets, "lowercase", {
     Auto,
     Dashboard,
+    Hour,
+    Day,
+    Week,
+    Month,
 });
 
 wire_enum!(DashboardWidgetChartType, "SCREAMING_SNAKE_CASE", {

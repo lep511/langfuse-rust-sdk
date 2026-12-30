@@ -107,6 +107,10 @@ fn dashboard_widget_enums() {
         &[
             (DashboardTimeBuckets::Auto, "auto"),
             (DashboardTimeBuckets::Dashboard, "dashboard"),
+            (DashboardTimeBuckets::Hour, "hour"),
+            (DashboardTimeBuckets::Day, "day"),
+            (DashboardTimeBuckets::Week, "week"),
+            (DashboardTimeBuckets::Month, "month"),
         ],
         DashboardTimeBuckets::Unknown,
     );

@@ -4,6 +4,28 @@ All notable changes to this crate are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the crate uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [0.15.2] - 2026-12-30
+
+`api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-30:
+144 operations (29 unstable), unchanged.
+
+### Added
+
+- Saved dashboard time range (feature `unstable`): `default_date_range` on
+  `Dashboard`, `CreateDashboardRequest` and `UpdateDashboardRequest`, a
+  rolling preset (`5m` … `1y`) or a fixed `<fromMs>-<toMs>`. On update, `None`
+  keeps the saved range and `Some(None)` removes it. Struct literals of
+  `CreateDashboardRequest` need the new field; those of
+  `UpdateDashboardRequest` need `..Default::default()`.
+- Fixed bucket sizes `Hour`, `Day`, `Week` and `Month` in
+  `DashboardTimeBuckets` (feature `unstable`), parsed until now as `Unknown`.
+
+### Changed
+
+- The doc comment of `CreateApiKeyRequest::role` no longer says the field
+  needs role selection enabled on the deployment; `None` gives the default
+  project API key permissions (`LEGACY_PROJECT_API_KEY`).
+
 ## [0.15.1] - 2026-12-23
 
 `api/openapi.yml` follows the spec served by Langfuse Cloud on 2026-12-23:

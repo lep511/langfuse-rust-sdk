@@ -469,3 +469,25 @@ Changed (1)
   ~ unstableDashboardWidgetChartConfig: description changed
 
 Operations: 141 -> 144 (29 unstable), schemas: 425 -> 429
+
+==============================================================================
+2026-12-30 19:47:44 +0000
+Source: https://cloud.langfuse.com/generated/api/openapi.yml
+Target: api/openapi.yml
+==============================================================================
+
+New properties (3)
+  + unstableDashboard.defaultDateRange: string, nullable, required
+  + unstableCreateDashboardRequest.defaultDateRange: string, nullable
+  + unstableUpdateDashboardRequest.defaultDateRange: string, nullable
+
+New enum values (1)
+  + unstableDashboardTimeBuckets: hour, day, week, month
+
+Changed (4)
+  ~ POST /api/public/projects/{projectId}/apiKeys request body.role: description changed
+  ~ PATCH /api/public/unstable/dashboards/{dashboardId}: description changed
+  ~ DatasetItem.version: description changed
+  ~ unstableDashboardMultiQueryDisplay.timeBuckets: description changed
+
+Operations: 144 (29 unstable), schemas: 429
